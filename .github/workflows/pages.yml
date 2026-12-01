@@ -40,7 +40,7 @@ jobs:
           set -euo pipefail
           sudo chown -R "$(id -u):$(id -g)" _site
           node .github/legacy-site.mjs _site docs https://wemiller.com/apps/glint/
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
 
