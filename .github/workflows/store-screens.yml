@@ -1,0 +1,46 @@
+# Microsoft Store screenshots: Glint draws its flyout and on-screen indicator with made-up
+# displays (Glint.exe --shots), once per language. Manual; the artifact feeds windows/store/compose.mjs.
+name: Store screenshots
+
+on:
+  workflow_dispatch:
+    inputs:
+      dpi:
+        description: DPI to draw at (96 = 100%, 192 = 200%)
+        default: '192'
+
+permissions:
+  contents: read
+
+jobs:
+  screens:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: windows
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Rust toolchain
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+
+      - name: Build
+        run: cargo build --release --locked
+
+      - name: Render nine languages
+        shell: pwsh
+        run: |
+          $langs = 'en','de','es','fr','it','ja','ko','pt-BR','zh-Hans'
+          foreach ($l in $langs) {
+            $dir = "..\shots\$l"
+            $p = Start-Process -FilePath "target\release\Glint.exe" -ArgumentList "--shots", $dir, "--lang", $l, "--dpi", "${{ inputs.dpi }}" -PassThru -Wait
+            "$l exit $($p.ExitCode): " + ((Get-ChildItem $dir -ErrorAction SilentlyContinue | ForEach-Object Name) -join ', ')
+          }
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Glint-windows-store-screens
+          path: shots
+          retention-days: 14
