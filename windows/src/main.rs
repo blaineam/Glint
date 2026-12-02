@@ -32,6 +32,8 @@ mod package;
 #[cfg(windows)]
 mod settings;
 #[cfg(windows)]
+mod shots;
+#[cfg(windows)]
 mod tray;
 #[cfg(windows)]
 mod wmi;
@@ -42,7 +44,10 @@ mod worker;
 fn main() {
     // SAFETY: no arguments.
     let langid = unsafe { windows::Win32::Globalization::GetUserDefaultUILanguage() };
-    i18n::init(i18n::lang_index(langid));
+    i18n::init(shots::language_override().unwrap_or_else(|| i18n::lang_index(langid)));
+    if shots::run_if_asked() {
+        return;
+    }
     app::run();
 }
 

@@ -131,6 +131,11 @@ pub struct Flyout {
     current: Cell<Option<HWND>>,
 }
 
+/// Where the store screenshots render the flyout, and at which DPI (see `shots`).
+thread_local! {
+    pub static DPI_OVERRIDE: Cell<Option<u32>> = const { Cell::new(None) };
+}
+
 impl Flyout {
     pub fn new(owner: HWND) -> Option<Flyout> {
         // SAFETY: registering a window class and the trackbar control class.
@@ -153,6 +158,11 @@ impl Flyout {
         Some(Flyout { owner, current: Cell::new(None) })
     }
 
+    /// The open flyout window, if any.
+    pub fn window(&self) -> Option<HWND> {
+        self.current.get()
+    }
+
     /// Opens the flyout near `anchor` (the tray click), above the taskbar.
     pub fn show(&self, displays: &[DisplayInfo], anchor: POINT) {
         // SAFETY: creates, lays out and shows our own window and its children.
@@ -168,6 +178,9 @@ impl Flyout {
             let _ = GetMonitorInfoW(hmon, &mut info);
             let (mut dpi, mut _dpi_y) = (96u32, 96u32);
             let _ = GetDpiForMonitor(hmon, MDT_EFFECTIVE_DPI, &mut dpi, &mut _dpi_y);
+            if let Some(d) = DPI_OVERRIDE.with(|d| d.get()) {
+                dpi = d;
+            }
             let px = |v: f64| (v * dpi as f64 / 96.0).round() as i32;
             let (font, bold) = fonts(dpi);
 
