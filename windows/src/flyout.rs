@@ -142,7 +142,7 @@ pub struct Flyout {
     current: Cell<Option<HWND>>,
 }
 
-/// Where the store screenshots render the flyout, and at which DPI (see `shots`).
+// Where the store screenshots render the flyout, and at which DPI (see `shots`).
 thread_local! {
     pub static DPI_OVERRIDE: Cell<Option<u32>> = const { Cell::new(None) };
 }
