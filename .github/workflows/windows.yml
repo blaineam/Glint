@@ -55,6 +55,55 @@ jobs:
         shell: bash
         run: ls -l target/*/release/Glint.exe
 
+      # The Microsoft Store package. The identity variables come from Partner Center; without
+      # them it is packed with a development identity.
+      - name: Pack the Store package
+        shell: pwsh
+        env:
+          GLINT_MSIX_NAME: ${{ vars.GLINT_MSIX_NAME }}
+          GLINT_MSIX_PUBLISHER: ${{ vars.GLINT_MSIX_PUBLISHER }}
+          GLINT_MSIX_PUBLISHER_DISPLAY: ${{ vars.GLINT_MSIX_PUBLISHER_DISPLAY }}
+        run: |
+          msix/pack.ps1 -Arch x64 -BinDir target/x86_64-pc-windows-msvc/release -OutDir msix-out
+          msix/pack.ps1 -Arch arm64 -BinDir target/aarch64-pc-windows-msvc/release -OutDir msix-out
+
+      # Registered as Windows would install it, so the manifest, package detection and the
+      # startup task are checked for real.
+      - name: Install the Store package and check packaged behaviour
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          reg add HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock /v AllowDevelopmentWithoutDevLicense /t REG_DWORD /d 1 /f | Out-Null
+          $layout = (Resolve-Path "msix-out/layout-x64").Path
+          Add-AppxPackage -Register "$layout\AppxManifest.xml"
+          $package = Get-AppxPackage | Where-Object InstallLocation -eq $layout
+          if (-not $package) { throw "the package didn't register" }
+          $family = $package.PackageFamilyName
+          function Check($extra) {
+            $file = Join-Path $env:RUNNER_TEMP "glint-check.txt"
+            Remove-Item $file -ErrorAction SilentlyContinue
+            Invoke-CommandInDesktopPackage -PackageFamilyName $family -AppId Glint -Command "$layout\Glint.exe" -Args "--package-check `"$file`" $extra" -PreventBreakaway
+            for ($i = 0; $i -lt 40 -and -not (Test-Path $file); $i++) { Start-Sleep -Milliseconds 500 }
+            if (-not (Test-Path $file)) { throw "Glint wrote no report" }
+            $out = Get-Content -Raw $file
+            Write-Host $out
+            $out
+          }
+          $before = Check ''
+          if ($before -notmatch 'packaged=true') { throw "Glint doesn't know it is packaged" }
+          if ($before -notmatch 'login=false') { throw "the startup task should start off" }
+          if ((Check '--login on') -notmatch 'login=true') { throw "the startup task didn't turn on" }
+          if ((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -ErrorAction SilentlyContinue).Glint) { throw "a packaged Glint wrote a Run key" }
+          if ((Check '--login off') -notmatch 'login=false') { throw "the startup task didn't turn off" }
+          Remove-AppxPackage $package.PackageFullName
+          "packaged checks OK"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Glint-msix
+          path: windows/msix-out/*.msix
+          retention-days: 30
+
       - uses: actions/upload-artifact@v7
         with:
           name: Glint-windows
@@ -62,3 +111,29 @@ jobs:
             windows/target/x86_64-pc-windows-msvc/release/Glint.exe
             windows/target/aarch64-pc-windows-msvc/release/Glint.exe
           retention-days: 14
+
+  # One bundle with both architectures: the file Partner Center takes.
+  store-bundle:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: Glint-msix
+          path: packages
+
+      - name: Bundle x64 and ARM64
+        shell: pwsh
+        run: |
+          $makeappx = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\makeappx.exe" | Sort-Object { [version]$_.Directory.Parent.Name } | Select-Object -Last 1
+          $first = (Get-ChildItem packages\*.msix)[0].BaseName
+          $version = $first -replace '^Glint-([0-9.]+)-.*$', '$1'
+          New-Item -ItemType Directory -Force bundle | Out-Null
+          & $makeappx.FullName bundle /o /bv "$version.0" /d packages /p "bundle\Glint-$version.msixbundle"
+          if ($LASTEXITCODE -ne 0) { throw "makeappx bundle failed" }
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Glint-windows-store-bundle
+          path: bundle/*.msixbundle
+          retention-days: 30

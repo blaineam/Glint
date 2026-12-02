@@ -180,28 +180,36 @@ fn register_audio_notifier(hwnd: HWND) -> Option<(IMMDeviceEnumerator, IMMNotifi
 pub fn run() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let has = |flag: &str| args.iter().any(|a| a == flag);
-    let background = has("--background");
-    if has("--uninstall") {
-        install::uninstall(has("--quiet"));
+    if crate::package::check(&args) {
         return;
     }
-    if let Some(pid) =
-        args.iter().position(|a| a == "--wait").and_then(|i| args.get(i + 1)).and_then(|p| p.parse().ok())
-    {
-        install::wait_for_pid(pid);
-    }
-    if has("--install") {
-        install::close_running();
-        match install::install() {
-            Ok(exe) if !install::is_installed_copy() => install::launch(&exe, &[]),
-            Ok(_) => {}
-            Err(e) => crate::glog!("install failed: {e}"),
+    let packaged = crate::package::is_packaged();
+    // The Store package opens from Start with --show; its startup task passes nothing.
+    let background = has("--background") || (packaged && !has("--show"));
+    // The Store installs, updates and removes a packaged app: Glint's own installer stays out.
+    if !packaged {
+        if has("--uninstall") {
+            install::uninstall(has("--quiet"));
+            return;
         }
-        return;
-    }
-    // Opened by hand from a download: offer to install (or update / open the installed copy).
-    if !background && !has("--portable") && !install::is_installed_copy() && install::offer() {
-        return;
+        if let Some(pid) =
+            args.iter().position(|a| a == "--wait").and_then(|i| args.get(i + 1)).and_then(|p| p.parse().ok())
+        {
+            install::wait_for_pid(pid);
+        }
+        if has("--install") {
+            install::close_running();
+            match install::install() {
+                Ok(exe) if !install::is_installed_copy() => install::launch(&exe, &[]),
+                Ok(_) => {}
+                Err(e) => crate::glog!("install failed: {e}"),
+            }
+            return;
+        }
+        // Opened by hand from a download: offer to install (or update / open the installed copy).
+        if !background && !has("--portable") && !install::is_installed_copy() && install::offer() {
+            return;
+        }
     }
     // SAFETY: Win32 setup on the UI thread; every handle lives until process exit.
     unsafe {
@@ -707,6 +715,7 @@ impl App {
         let displays = self.snapshot.lock().map(|d| d.clone()).unwrap_or_default();
         let s = self.settings.borrow().clone();
         let login = settings::launch_at_login();
+        let packaged = crate::package::is_packaged();
         let greyed = |on: bool| if on { MF_STRING } else { MF_STRING | MF_GRAYED };
         // SAFETY: menus are created, shown and destroyed here.
         let cmd = unsafe {
@@ -806,7 +815,7 @@ impl App {
             }
             append(menu, checked(s.show_osd), ID_OSD, t("Show on-screen indicator"));
             append(menu, checked(login), ID_LOGIN, t("Launch at login"));
-            if !install::is_installed_copy() {
+            if !packaged && !install::is_installed_copy() {
                 append(menu, MF_STRING, ID_INSTALL, t("Install Glint…"));
             }
             append(menu, MF_STRING, ID_HIDE, t("Hide tray icon…"));
@@ -818,7 +827,10 @@ impl App {
                 let _ = AppendMenuW(menu, MF_POPUP, diag.0 as usize, &HSTRING::from(t("Diagnostics")));
             }
             append(menu, MF_STRING, ID_WEBSITE, t("Glint website"));
-            append(menu, MF_STRING, ID_SUPPORT, t("Support future development"));
+            // The Store build carries no donation link.
+            if !packaged {
+                append(menu, MF_STRING, ID_SUPPORT, t("Support future development"));
+            }
             separator(menu);
             append(menu, MF_STRING, ID_QUIT, t("Quit Glint"));
 

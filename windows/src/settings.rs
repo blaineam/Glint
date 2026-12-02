@@ -158,6 +158,9 @@ fn run_command() -> Option<String> {
 
 /// Launch at login is on when the Run value points at this exe.
 pub fn launch_at_login() -> bool {
+    if crate::package::is_packaged() {
+        return crate::package::launch_at_login();
+    }
     match (get_string(RUN_KEY, RUN_VALUE), run_command()) {
         (Some(v), Some(cmd)) => v.eq_ignore_ascii_case(&cmd),
         _ => false,
@@ -165,6 +168,10 @@ pub fn launch_at_login() -> bool {
 }
 
 pub fn set_launch_at_login(on: bool) {
+    if crate::package::is_packaged() {
+        crate::package::set_launch_at_login(on);
+        return;
+    }
     if on {
         if let Some(cmd) = run_command() {
             set_string(RUN_KEY, RUN_VALUE, &cmd);
@@ -177,6 +184,9 @@ pub fn set_launch_at_login(on: bool) {
 /// If the exe moved since launch-at-login was turned on, point the Run value at the new
 /// location so login keeps working.
 pub fn repair_launch_at_login() {
+    if crate::package::is_packaged() {
+        return;
+    }
     if let (Some(v), Some(cmd)) = (get_string(RUN_KEY, RUN_VALUE), run_command()) {
         if !v.eq_ignore_ascii_case(&cmd) && v.to_ascii_lowercase().contains("glint") {
             set_string(RUN_KEY, RUN_VALUE, &cmd);

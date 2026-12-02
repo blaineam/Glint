@@ -27,3 +27,4 @@ windows/target/
 core/target/
 core/Cargo.lock
 linux/target/
+windows/msix-out/
