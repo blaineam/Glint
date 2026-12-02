@@ -1,0 +1,23 @@
+{
+  "title": "Glint Display Control",
+  "short": "Make your brightness and volume keys control external monitors over DDC/CI: real backlight, monitor speakers, every display. Tiny, private, free and open source.",
+  "description": "Glint makes the brightness and volume keys work with your external monitors.\n\nWindows can't change an external monitor's brightness or speaker volume from the keyboard. Glint talks to the monitor over DDC/CI, the same channel as the buttons on its bezel, so your keys move the real backlight and the monitor's own speakers.\n\nKEYS THAT WORK\n• Brightness: keyboards with brightness keys work directly, and every keyboard gets hotkeys: Ctrl+Alt+Page Down / Page Up by default, or F1/F2, or F14/F15\n• Volume and mute: when Windows plays sound through a monitor (HDMI, DisplayPort, USB-C), the volume keys drive that monitor's speakers\n• The monitor under your cursor changes, or all of them together with Sync\n• Laptop screens are covered too\n\nHDR DISPLAYS\nMonitors lock their backlight in HDR mode, so for those displays Glint adjusts Windows' SDR content brightness instead.\n\nIN THE NOTIFICATION AREA\n• Click the icon for brightness and volume sliders for every display\n• A small on-screen indicator, if you want one\n• A step size from 1% to 10% per key press\n• Hide the icon completely and forget it is there\n\nLIGHT AND PRIVATE\n• A tiny app that does nothing in the background but listen for your keys\n• No account, no ads, no analytics, and no network use\n• Runs as you: no administrator rights and no drivers\n• Free and open source\n• Available in nine languages\n\nGOOD TO KNOW\nSome KVMs, docks and adapters don't pass DDC/CI through, and a picture mode (HDR, sRGB, eco) can lock a monitor's controls. Keys aren't caught while an app running as administrator has focus.",
+  "features": [
+    "Brightness and volume keys that drive external monitors over DDC/CI",
+    "Real backlight control, not a software dimming overlay",
+    "Monitor speaker volume and mute over HDMI, DisplayPort and USB-C",
+    "Sliders for every display in the notification area, and an optional on-screen indicator",
+    "HDR displays supported through Windows' SDR content brightness",
+    "No account, no ads, no analytics, no network use",
+    "Free and open source, in nine languages"
+  ],
+  "terms": [
+    "brightness",
+    "monitor",
+    "ddc",
+    "external display",
+    "volume",
+    "backlight",
+    "hotkey"
+  ]
+}

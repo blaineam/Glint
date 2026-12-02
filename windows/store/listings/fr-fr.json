@@ -1,0 +1,23 @@
+{
+  "title": "Glint Display Control",
+  "short": "Faites contrôler les écrans externes par vos touches de luminosité et de volume via DDC/CI : vrai rétroéclairage, haut-parleurs de l’écran, chaque moniteur. Minuscule, privé, gratuit et open source.",
+  "description": "Glint fait fonctionner les touches de luminosité et de volume avec vos écrans externes.\n\nWindows ne peut pas régler au clavier la luminosité ni le volume des haut-parleurs d’un écran externe. Glint parle à l’écran via DDC/CI, le même canal que les boutons de sa façade, si bien que vos touches commandent le vrai rétroéclairage et les haut-parleurs de l’écran.\n\nDES TOUCHES QUI FONCTIONNENT\n• Luminosité : les claviers dotés de touches de luminosité fonctionnent directement, et tous les claviers disposent de raccourcis : Ctrl+Alt+Page suivante / précédente par défaut, ou F1/F2, ou F14/F15\n• Volume et muet : quand Windows diffuse le son par un écran (HDMI, DisplayPort, USB-C), les touches de volume pilotent ses haut-parleurs\n• L’écran sous le curseur change, ou tous ensemble avec la synchronisation\n• Les écrans d’ordinateurs portables sont aussi pris en charge\n\nÉCRANS HDR\nLes écrans verrouillent leur rétroéclairage en mode HDR : pour eux, Glint règle donc la luminosité du contenu SDR de Windows.\n\nDANS LA ZONE DE NOTIFICATION\n• Cliquez sur l’icône pour afficher des curseurs de luminosité et de volume pour chaque écran\n• Un petit indicateur à l’écran, si vous le souhaitez\n• Un pas de 1 % à 10 % par pression\n• Masquez complètement l’icône et oubliez-la\n\nLÉGER ET PRIVÉ\n• Une toute petite app qui, en arrière-plan, se contente d’écouter vos touches\n• Ni compte, ni publicité, ni analyse, ni usage du réseau\n• S’exécute sous votre identité : sans droits d’administrateur ni pilotes\n• Gratuit et open source\n• Disponible en neuf langues\n\nBON À SAVOIR\nCertains commutateurs KVM, stations d’accueil et adaptateurs ne transmettent pas le DDC/CI, et un mode d’image (HDR, sRGB, éco) peut verrouiller les réglages d’un écran. Les touches ne sont pas interceptées quand une app exécutée en administrateur a le focus.",
+  "features": [
+    "Touches de luminosité et de volume qui pilotent les écrans externes via DDC/CI",
+    "Vrai rétroéclairage, pas un voile d’assombrissement logiciel",
+    "Volume et muet des haut-parleurs de l’écran via HDMI, DisplayPort et USB-C",
+    "Curseurs pour chaque écran dans la zone de notification et indicateur à l’écran facultatif",
+    "Écrans HDR pris en charge via la luminosité du contenu SDR de Windows",
+    "Ni compte, ni publicité, ni analyse, ni usage du réseau",
+    "Gratuit et open source, en neuf langues"
+  ],
+  "terms": [
+    "luminosité",
+    "écran",
+    "ddc",
+    "moniteur externe",
+    "volume",
+    "rétroéclairage",
+    "raccourci"
+  ]
+}

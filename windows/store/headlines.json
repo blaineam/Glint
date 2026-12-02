@@ -1,0 +1,56 @@
+{
+ "en-us": {
+  "01-overview": "Brightness and volume for every monitor",
+  "02-displays": "A slider for each display",
+  "03-indicator": "A subtle on-screen indicator",
+  "04-keys": "Your keys, now for your monitors"
+ },
+ "de-de": {
+  "01-overview": "Helligkeit und Lautstärke für jeden Monitor",
+  "02-displays": "Ein Regler für jedes Display",
+  "03-indicator": "Eine dezente Bildschirmanzeige",
+  "04-keys": "Deine Tasten, jetzt für deine Monitore"
+ },
+ "es-es": {
+  "01-overview": "Brillo y volumen para cada monitor",
+  "02-displays": "Un control para cada pantalla",
+  "03-indicator": "Un indicador discreto en pantalla",
+  "04-keys": "Tus teclas, ahora para tus monitores"
+ },
+ "fr-fr": {
+  "01-overview": "Luminosité et volume pour chaque écran",
+  "02-displays": "Un curseur pour chaque écran",
+  "03-indicator": "Un indicateur discret à l’écran",
+  "04-keys": "Vos touches, enfin pour vos écrans"
+ },
+ "it-it": {
+  "01-overview": "Luminosità e volume per ogni monitor",
+  "02-displays": "Un cursore per ogni schermo",
+  "03-indicator": "Un indicatore discreto a schermo",
+  "04-keys": "I tuoi tasti, ora per i tuoi monitor"
+ },
+ "ja-jp": {
+  "01-overview": "すべてのモニターの明るさと音量を",
+  "02-displays": "ディスプレイごとのスライダー",
+  "03-indicator": "控えめな画面表示",
+  "04-keys": "いつものキーで、外部モニターも"
+ },
+ "ko-kr": {
+  "01-overview": "모든 모니터의 밝기와 볼륨을",
+  "02-displays": "디스플레이마다 슬라이더 하나씩",
+  "03-indicator": "은은한 화면 표시",
+  "04-keys": "내 키로, 이제 내 모니터까지"
+ },
+ "pt-br": {
+  "01-overview": "Brilho e volume para cada monitor",
+  "02-displays": "Um controle para cada tela",
+  "03-indicator": "Um indicador discreto na tela",
+  "04-keys": "Suas teclas, agora para os seus monitores"
+ },
+ "zh-hans": {
+  "01-overview": "每块显示器的亮度和音量",
+  "02-displays": "每块屏幕一个滑块",
+  "03-indicator": "低调的屏幕提示",
+  "04-keys": "你的按键，现在也管显示器"
+ }
+}

@@ -1,0 +1,23 @@
+{
+  "title": "Glint Display Control",
+  "short": "Fai controllare i monitor esterni dai tasti di luminosità e volume tramite DDC/CI: vera retroilluminazione, altoparlanti del monitor, ogni schermo. Minuscola, privata, gratuita e open source.",
+  "description": "Glint fa funzionare i tasti di luminosità e volume con i tuoi monitor esterni.\n\nWindows non può cambiare dalla tastiera la luminosità né il volume degli altoparlanti di un monitor esterno. Glint parla con il monitor tramite DDC/CI, lo stesso canale dei pulsanti sulla cornice, così i tuoi tasti muovono la vera retroilluminazione e gli altoparlanti del monitor.\n\nTASTI CHE FUNZIONANO\n• Luminosità: le tastiere con tasti di luminosità funzionano direttamente, e ogni tastiera ha scorciatoie: Ctrl+Alt+Pag giù / Pag su per impostazione predefinita, oppure F1/F2 o F14/F15\n• Volume e muto: quando Windows riproduce l’audio su un monitor (HDMI, DisplayPort, USB-C), i tasti del volume comandano i suoi altoparlanti\n• Cambia il monitor sotto il cursore, oppure tutti insieme con la sincronizzazione\n• Sono supportati anche gli schermi dei portatili\n\nSCHERMI HDR\nI monitor bloccano la retroilluminazione in modalità HDR, quindi per questi schermi Glint regola la luminosità dei contenuti SDR di Windows.\n\nNELL’AREA DI NOTIFICA\n• Fai clic sull’icona per vedere i cursori di luminosità e volume di ogni schermo\n• Un piccolo indicatore a schermo, se lo vuoi\n• Un passo da 1% a 10% a ogni pressione\n• Nascondi del tutto l’icona e dimenticati che c’è\n\nLEGGERA E PRIVATA\n• Un’app minuscola che in background si limita ad ascoltare i tuoi tasti\n• Nessun account, nessuna pubblicità, nessuna analisi e nessun uso della rete\n• Funziona come te: senza permessi di amministratore né driver\n• Gratuita e open source\n• Disponibile in nove lingue\n\nDA SAPERE\nAlcuni switch KVM, dock e adattatori non trasmettono il DDC/CI, e una modalità immagine (HDR, sRGB, eco) può bloccare i controlli di un monitor. I tasti non vengono intercettati mentre ha il focus un’app eseguita come amministratore.",
+  "features": [
+    "Tasti di luminosità e volume che controllano i monitor esterni tramite DDC/CI",
+    "Vera retroilluminazione, non un velo di oscuramento software",
+    "Volume e muto degli altoparlanti del monitor tramite HDMI, DisplayPort e USB-C",
+    "Cursori per ogni schermo nell’area di notifica e indicatore a schermo facoltativo",
+    "Schermi HDR supportati tramite la luminosità dei contenuti SDR di Windows",
+    "Nessun account, nessuna pubblicità, nessuna analisi, nessun uso della rete",
+    "Gratuita e open source, in nove lingue"
+  ],
+  "terms": [
+    "luminosità",
+    "monitor",
+    "ddc",
+    "schermo esterno",
+    "volume",
+    "retroilluminazione",
+    "scorciatoia"
+  ]
+}
