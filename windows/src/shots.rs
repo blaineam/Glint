@@ -154,7 +154,7 @@ fn write_osd(path: &Path, kind: usize, percent: f64, scale: f64) {
     let mut rgba = Vec::with_capacity(px.len() * 4);
     for p in px {
         let (a, r, g, b) = ((p >> 24) & 0xFF, (p >> 16) & 0xFF, (p >> 8) & 0xFF, p & 0xFF);
-        let un = |c: u32| if a == 0 { 0 } else { ((c * 255 + a / 2) / a).min(255) as u8 };
+        let un = |c: u32| ((c * 255 + a / 2).checked_div(a).unwrap_or(0)).min(255) as u8;
         rgba.extend([un(r), un(g), un(b), a as u8]);
     }
     let _ = std::fs::write(path, png(w as u32, h as u32, &rgba));
