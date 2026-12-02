@@ -55,7 +55,7 @@ jobs:
         shell: bash
         run: ls -l target/*/release/Glint.exe
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Glint-windows
           path: |
