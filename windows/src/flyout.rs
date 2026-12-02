@@ -38,6 +38,17 @@ const SS_ENDELLIPSIS: u32 = 0x4000;
 /// The "46%" label beside each slider has the slider's id plus this.
 const VALUE_LABEL_OFFSET: usize = 1000;
 
+/// A note's row height in dips: one line, or two when the text is too long for the flyout's width.
+fn note_height(text: &str) -> f64 {
+    // Wide (CJK) characters take about twice the width of Latin ones.
+    let width: usize = text.chars().map(|c| if c.is_ascii() { 1 } else { 2 }).sum();
+    if width > 40 {
+        44.0
+    } else {
+        26.0
+    }
+}
+
 /// "Brightness", or "Brightness (HDR)" when it is Windows' SDR content brightness.
 pub fn brightness_label(hdr: bool) -> String {
     if hdr {
@@ -225,7 +236,7 @@ impl Flyout {
                     .map(|it| match it {
                         Item::Name(_) => px(24.0),
                         Item::Slider { .. } => row_h,
-                        Item::Note(_) => px(26.0),
+                        Item::Note(text) => px(note_height(text)),
                     })
                     .sum::<i32>();
 
@@ -315,8 +326,9 @@ impl Flyout {
                         y += row_h;
                     }
                     Item::Note(text) => {
-                        child(w!("STATIC"), text, 0, 1, (pad, y + px(6.0), width - pad * 2, px(18.0)), font);
-                        y += px(26.0);
+                        let h = note_height(text);
+                        child(w!("STATIC"), text, 0, 1, (pad, y + px(6.0), width - pad * 2, px(h - 8.0)), font);
+                        y += px(h);
                     }
                 }
             }

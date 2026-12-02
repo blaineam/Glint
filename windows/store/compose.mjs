@@ -41,7 +41,7 @@ try {
       await page.setContent(`<!doctype html><html lang="${language}"><meta charset="utf-8"><style>
         body{margin:0;width:1920px;height:1080px;overflow:hidden;color:#fff;display:flex;flex-direction:row;align-items:center;
           background:linear-gradient(135deg,#120a2b 0%,#2a1a63 55%,#5b3fd1 100%);font-family:Inter,-apple-system,"Helvetica Neue",sans-serif}
-        h1{font-size:64px;line-height:1.2;margin:0 0 0 110px;width:580px;flex:none;letter-spacing:-.5px;overflow-wrap:anywhere}
+        h1{font-size:60px;line-height:1.2;margin:0 0 0 100px;width:540px;flex:none;letter-spacing:-.5px;overflow-wrap:anywhere}
         .desk{flex:1;height:860px;margin-right:90px;border-radius:26px;display:flex;align-items:center;justify-content:center;
           gap:${spec.stack ? 44 : 0}px;flex-direction:${spec.stack ? 'column' : 'row'};
           background:radial-gradient(120% 90% at 30% 20%,#7d62ff 0%,#3b2a97 45%,#1a1147 100%);
