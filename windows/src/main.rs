@@ -28,6 +28,8 @@ mod log;
 #[cfg(windows)]
 mod osd;
 #[cfg(windows)]
+mod package;
+#[cfg(windows)]
 mod settings;
 #[cfg(windows)]
 mod tray;

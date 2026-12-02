@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The Microsoft Store package. pack.ps1 fills in the {…} values. The identity comes from Partner
+  Center (Product identity); the defaults only suit local and CI installs.
+-->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap uap10 desktop rescap">
+
+  <Identity Name="{IdentityName}" Publisher="{Publisher}" Version="{Version}" ProcessorArchitecture="{Arch}" />
+
+  <Properties>
+    <!-- The name reserved in Partner Center (the Store refuses any other). -->
+    <DisplayName>Glint</DisplayName>
+    <PublisherDisplayName>{PublisherDisplayName}</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+
+  <Dependencies>
+    <!-- 2004: the first version with uap10 launch parameters. -->
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <!-- The Store offers listings in the languages the package declares. -->
+  <Resources>
+    <Resource Language="en-us" />
+    <Resource Language="de-de" />
+    <Resource Language="es-es" />
+    <Resource Language="fr-fr" />
+    <Resource Language="it-it" />
+    <Resource Language="ja-jp" />
+    <Resource Language="ko-kr" />
+    <Resource Language="pt-br" />
+    <Resource Language="zh-hans" />
+  </Resources>
+
+  <Applications>
+    <!-- Opened from Start, Glint shows its tray icon again if it was hidden. The startup task passes no
+         parameters, so at sign-in it stays quiet in the tray. -->
+    <Application Id="Glint" Executable="Glint.exe" EntryPoint="Windows.FullTrustApplication" uap10:Parameters="--show">
+      <uap:VisualElements
+        DisplayName="Glint"
+        Description="DDC display control from your keyboard: brightness and monitor speakers for external displays."
+        BackgroundColor="transparent"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png" />
+      <Extensions>
+        <desktop:Extension Category="windows.startupTask" Executable="Glint.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="GlintStartup" Enabled="false" DisplayName="Glint" />
+        </desktop:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <!-- A desktop (Win32) app: talks to monitors over DDC/CI and hooks media keys as the signed-in user. -->
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>
