@@ -223,7 +223,7 @@ pub fn run_if_asked() -> bool {
             &[
                 display("Desk Monitor 27\"", 85.0, Some(35.0), false),
                 display("Side Monitor 24\"", 60.0, Some(35.0), false),
-                display("Wall Display 32\"", 40.0, None, true),
+                display("Wall Display 32\"", 40.0, None, false),
             ],
         );
         flyout_scene(owner, &dir, "flyout-one", &[display("Desk Monitor 27\"", 64.0, Some(50.0), false)]);

@@ -1,0 +1,23 @@
+{
+  "title": "Glint Display Control",
+  "short": "Haz que las teclas de brillo y volumen controlen monitores externos por DDC/CI: retroiluminación real, altavoces del monitor, cada pantalla. Diminuta, privada, gratuita y de código abierto.",
+  "description": "Glint hace que las teclas de brillo y volumen funcionen con tus monitores externos.\n\nWindows no puede cambiar desde el teclado el brillo ni el volumen de los altavoces de un monitor externo. Glint habla con el monitor por DDC/CI, el mismo canal que los botones de su marco, así que tus teclas mueven la retroiluminación real y los altavoces del propio monitor.\n\nTECLAS QUE FUNCIONAN\n• Brillo: los teclados con teclas de brillo funcionan directamente, y todos los teclados tienen atajos: Ctrl+Alt+Av Pág / Re Pág por defecto, o F1/F2, o F14/F15\n• Volumen y silencio: cuando Windows reproduce el sonido por un monitor (HDMI, DisplayPort, USB-C), las teclas de volumen controlan sus altavoces\n• Cambia el monitor que está bajo el cursor, o todos a la vez con Sincronizar\n• También se controlan las pantallas de portátiles\n\nPANTALLAS HDR\nLos monitores bloquean su retroiluminación en modo HDR, así que en esas pantallas Glint ajusta el brillo del contenido SDR de Windows.\n\nEN EL ÁREA DE NOTIFICACIONES\n• Haz clic en el icono para ver controles deslizantes de brillo y volumen de cada pantalla\n• Un pequeño indicador en pantalla, si lo quieres\n• Un paso de 1 % a 10 % por pulsación\n• Oculta el icono por completo y olvídate de él\n\nLIGERA Y PRIVADA\n• Una app diminuta que en segundo plano solo escucha tus teclas\n• Sin cuenta, sin anuncios, sin análisis y sin uso de red\n• Se ejecuta como tú: sin permisos de administrador ni controladores\n• Gratuita y de código abierto\n• Disponible en nueve idiomas\n\nCONVIENE SABER\nAlgunos conmutadores KVM, bases y adaptadores no transmiten DDC/CI, y un modo de imagen (HDR, sRGB, eco) puede bloquear los controles de un monitor. Las teclas no se detectan mientras una app ejecutada como administrador tiene el foco.",
+  "features": [
+    "Teclas de brillo y volumen que controlan monitores externos por DDC/CI",
+    "Retroiluminación real, no un velo de atenuación por software",
+    "Volumen y silencio de los altavoces del monitor por HDMI, DisplayPort y USB-C",
+    "Controles deslizantes para cada pantalla en el área de notificaciones e indicador opcional",
+    "Pantallas HDR mediante el brillo de contenido SDR de Windows",
+    "Sin cuenta, sin anuncios, sin análisis, sin uso de red",
+    "Gratuita y de código abierto, en nueve idiomas"
+  ],
+  "terms": [
+    "brillo",
+    "monitor",
+    "ddc",
+    "pantalla externa",
+    "volumen",
+    "retroiluminación",
+    "atajo"
+  ]
+}

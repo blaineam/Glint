@@ -1,0 +1,23 @@
+{
+  "title": "Glint Display Control",
+  "short": "Faça as teclas de brilho e volume controlarem monitores externos via DDC/CI: luz de fundo real, alto-falantes do monitor, cada tela. Minúsculo, privado, gratuito e de código aberto.",
+  "description": "O Glint faz as teclas de brilho e volume funcionarem com seus monitores externos.\n\nO Windows não consegue mudar pelo teclado o brilho nem o volume dos alto-falantes de um monitor externo. O Glint conversa com o monitor por DDC/CI, o mesmo canal dos botões da moldura, então suas teclas controlam a luz de fundo real e os alto-falantes do próprio monitor.\n\nTECLAS QUE FUNCIONAM\n• Brilho: teclados com teclas de brilho funcionam direto, e todo teclado ganha atalhos: Ctrl+Alt+Page Down / Page Up por padrão, ou F1/F2, ou F14/F15\n• Volume e mudo: quando o Windows toca o som por um monitor (HDMI, DisplayPort, USB-C), as teclas de volume controlam os alto-falantes dele\n• Muda o monitor sob o cursor, ou todos juntos com a sincronização\n• Telas de notebooks também são controladas\n\nTELAS HDR\nOs monitores travam a luz de fundo no modo HDR, então, nessas telas, o Glint ajusta o brilho de conteúdo SDR do Windows.\n\nNA ÁREA DE NOTIFICAÇÃO\n• Clique no ícone para ver controles deslizantes de brilho e volume de cada tela\n• Um pequeno indicador na tela, se você quiser\n• Um passo de 1% a 10% por toque de tecla\n• Oculte o ícone por completo e esqueça que ele existe\n\nLEVE E PRIVADO\n• Um app minúsculo que, em segundo plano, só escuta as suas teclas\n• Sem conta, sem anúncios, sem análise e sem uso de rede\n• Roda como você: sem direitos de administrador e sem drivers\n• Gratuito e de código aberto\n• Disponível em nove idiomas\n\nBOM SABER\nAlguns comutadores KVM, docks e adaptadores não repassam o DDC/CI, e um modo de imagem (HDR, sRGB, eco) pode travar os controles de um monitor. As teclas não são captadas enquanto um app executado como administrador estiver em foco.",
+  "features": [
+    "Teclas de brilho e volume que controlam monitores externos via DDC/CI",
+    "Luz de fundo real, não uma película de escurecimento por software",
+    "Volume e mudo dos alto-falantes do monitor por HDMI, DisplayPort e USB-C",
+    "Controles deslizantes para cada tela na área de notificação e indicador opcional na tela",
+    "Telas HDR com o brilho de conteúdo SDR do Windows",
+    "Sem conta, sem anúncios, sem análise, sem uso de rede",
+    "Gratuito e de código aberto, em nove idiomas"
+  ],
+  "terms": [
+    "brilho",
+    "monitor",
+    "ddc",
+    "tela externa",
+    "volume",
+    "luz de fundo",
+    "atalho"
+  ]
+}

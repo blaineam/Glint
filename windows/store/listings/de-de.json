@@ -1,0 +1,22 @@
+{
+  "title": "Glint Display Control",
+  "short": "Helligkeits- und Lautstärketasten steuern externe Monitore über DDC/CI: echte Hintergrundbeleuchtung, Monitorlautsprecher, jedes Display. Winzig, privat, kostenlos und Open Source.",
+  "description": "Glint lässt die Helligkeits- und Lautstärketasten mit deinen externen Monitoren arbeiten.\n\nWindows kann Helligkeit und Lautsprecherlautstärke eines externen Monitors nicht per Tastatur ändern. Glint spricht über DDC/CI mit dem Monitor, dem gleichen Kanal wie die Tasten am Gehäuse, sodass deine Tasten die echte Hintergrundbeleuchtung und die Lautsprecher des Monitors steuern.\n\nTASTEN, DIE FUNKTIONIEREN\n• Helligkeit: Tastaturen mit Helligkeitstasten funktionieren direkt, und jede Tastatur bekommt Kurzbefehle: standardmäßig Strg+Alt+Bild runter / Bild hoch, alternativ F1/F2 oder F14/F15\n• Lautstärke und Stumm: Gibt Windows den Ton über einen Monitor aus (HDMI, DisplayPort, USB-C), steuern die Lautstärketasten dessen Lautsprecher\n• Es ändert sich der Monitor unter dem Mauszeiger, oder mit „Sync“ alle zusammen\n• Auch Laptop-Bildschirme werden unterstützt\n\nHDR-DISPLAYS\nMonitore sperren im HDR-Modus ihre Hintergrundbeleuchtung. Deshalb stellt Glint bei solchen Displays stattdessen die SDR-Inhaltshelligkeit von Windows ein.\n\nIM INFOBEREICH\n• Ein Klick auf das Symbol zeigt Regler für Helligkeit und Lautstärke jedes Displays\n• Eine kleine Bildschirmanzeige, wenn du möchtest\n• Eine Schrittweite von 1 % bis 10 % pro Tastendruck\n• Das Symbol lässt sich ganz ausblenden\n\nLEICHT UND PRIVAT\n• Eine winzige App, die im Hintergrund nur auf deine Tasten wartet\n• Kein Konto, keine Werbung, keine Analyse und keine Netzwerknutzung\n• Läuft als du selbst: keine Administratorrechte und keine Treiber\n• Kostenlos und Open Source\n• In neun Sprachen verfügbar\n\nGUT ZU WISSEN\nManche KVM-Switches, Docks und Adapter leiten DDC/CI nicht durch, und ein Bildmodus (HDR, sRGB, Eco) kann die Einstellungen eines Monitors sperren. Tasten werden nicht erkannt, solange eine als Administrator ausgeführte App den Fokus hat.",
+  "features": [
+    "Helligkeits- und Lautstärketasten steuern externe Monitore über DDC/CI",
+    "Echte Hintergrundbeleuchtung statt Software-Abdunklung",
+    "Lautstärke und Stummschaltung der Monitorlautsprecher über HDMI, DisplayPort und USB-C",
+    "Regler für jedes Display im Infobereich und eine optionale Bildschirmanzeige",
+    "HDR-Displays über die SDR-Inhaltshelligkeit von Windows",
+    "Kein Konto, keine Werbung, keine Analyse, keine Netzwerknutzung",
+    "Kostenlos und Open Source, in neun Sprachen"
+  ],
+  "terms": [
+    "helligkeit",
+    "monitor",
+    "ddc",
+    "externes display",
+    "lautstärke",
+    "tastenkürzel"
+  ]
+}
