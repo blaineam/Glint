@@ -15,7 +15,7 @@
 
   <Properties>
     <!-- The name reserved in Partner Center (the Store refuses any other). -->
-    <DisplayName>Glint</DisplayName>
+    <DisplayName>Glint Display Control</DisplayName>
     <PublisherDisplayName>{PublisherDisplayName}</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
