@@ -67,7 +67,7 @@ jobs:
           ls -l target/*-musl*/release/glint
 
       - name: QEMU (to run the ARM binaries)
-        uses: docker/setup-qemu-action@v3
+        uses: docker/setup-qemu-action@v4
 
       - name: Smoke-test on distribution images
         working-directory: linux
