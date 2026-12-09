@@ -26,7 +26,9 @@ jobs:
     env:
       RUSTFLAGS: -D warnings
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Rust toolchain
         run: |
@@ -36,7 +38,7 @@ jobs:
           rustup component add clippy rustfmt
 
       - name: Build tools
-        uses: taiki-e/install-action@v2
+        uses: taiki-e/install-action@9f78f439ff4ba5688fff80825994fe9316579347 # v2
         with:
           tool: cargo-zigbuild,cargo-deb,cargo-generate-rpm
 
@@ -67,7 +69,7 @@ jobs:
           ls -l target/*-musl*/release/glint
 
       - name: QEMU (to run the ARM binaries)
-        uses: docker/setup-qemu-action@v4
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4
 
       - name: Smoke-test on distribution images
         working-directory: linux
@@ -95,7 +97,7 @@ jobs:
           docker run --rm -v "$PWD/dist:/d:ro" ubuntu:24.04 sh -c 'apt-get -qq update >/dev/null && apt-get -qq install -y /d/glint_*_amd64.deb >/dev/null && glint --version && test -f /usr/lib/udev/rules.d/60-glint.rules && test -f /usr/lib/systemd/user/glint.service'
           docker run --rm -v "$PWD/dist:/d:ro" rockylinux:8 sh -c 'rpm -i /d/glint-*.x86_64.rpm && glint --version && test -f /usr/lib/udev/rules.d/60-glint.rules'
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: Glint-linux
           path: dist/*

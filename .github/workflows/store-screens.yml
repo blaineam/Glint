@@ -19,7 +19,9 @@ jobs:
       run:
         working-directory: windows
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Rust toolchain
         run: |
@@ -31,15 +33,17 @@ jobs:
 
       - name: Render nine languages
         shell: pwsh
+        env:
+          DPI: ${{ inputs.dpi }}
         run: |
           $langs = 'en','de','es','fr','it','ja','ko','pt-BR','zh-Hans'
           foreach ($l in $langs) {
             $dir = "..\shots\$l"
-            $p = Start-Process -FilePath "target\release\Glint.exe" -ArgumentList "--shots", $dir, "--lang", $l, "--dpi", "${{ inputs.dpi }}" -PassThru -Wait
+            $p = Start-Process -FilePath "target\release\Glint.exe" -ArgumentList "--shots", $dir, "--lang", $l, "--dpi", $env:DPI -PassThru -Wait
             "$l exit $($p.ExitCode): " + ((Get-ChildItem $dir -ErrorAction SilentlyContinue | ForEach-Object Name) -join ', ')
           }
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: Glint-windows-store-screens
           path: shots

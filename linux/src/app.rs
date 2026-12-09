@@ -1,7 +1,7 @@
 //! The daemon: one controller loop owns the settings and ties together the key reader,
 //! the DDC worker, audio routing, the tray, the indicator and the control socket.
 
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::PathBuf;
 use std::process::Command;
@@ -117,6 +117,16 @@ pub fn run() {
             return;
         }
     };
+    // Only this user may send commands, even when the socket lives in a shared directory (/tmp is the
+    // fallback when XDG_RUNTIME_DIR is unset).
+    {
+        use std::os::unix::fs::PermissionsExt;
+        if let Err(e) = std::fs::set_permissions(&sock, std::fs::Permissions::from_mode(0o600)) {
+            eprintln!("glint: can't restrict {}: {e}", sock.display());
+            let _ = std::fs::remove_file(&sock);
+            return;
+        }
+    }
 
     let mut settings = config::load();
     if settings.tray_hidden && std::env::var_os("GLINT_BACKGROUND").is_none() {
@@ -147,7 +157,8 @@ pub fn run() {
             let ctx = ctx.clone();
             thread::spawn(move || {
                 let mut line = String::new();
-                if BufReader::new(&stream).read_line(&mut line).is_ok() {
+                // A command is one short line: never buffer more than that from a peer.
+                if BufReader::new((&stream).take(4096)).read_line(&mut line).is_ok() {
                     let (rtx, rrx) = channel();
                     let _ = ctx.send(Msg::Control(line.trim().to_string(), rtx));
                     let reply = rrx.recv_timeout(Duration::from_secs(4)).unwrap_or_default();

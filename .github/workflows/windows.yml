@@ -28,7 +28,9 @@ jobs:
     env:
       RUSTFLAGS: -D warnings
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Rust toolchain
         run: |
@@ -98,13 +100,13 @@ jobs:
           Remove-AppxPackage $package.PackageFullName
           "packaged checks OK"
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: Glint-msix
           path: windows/msix-out/*.msix
           retention-days: 30
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: Glint-windows
           path: |
@@ -117,7 +119,7 @@ jobs:
     needs: build
     runs-on: windows-latest
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: Glint-msix
           path: packages
@@ -132,7 +134,7 @@ jobs:
           & $makeappx.FullName bundle /o /bv "$version.0" /d packages /p "bundle\Glint-$version.msixbundle"
           if ($LASTEXITCODE -ne 0) { throw "makeappx bundle failed" }
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: Glint-windows-store-bundle
           path: bundle/*.msixbundle
