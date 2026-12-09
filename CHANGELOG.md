@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Security
+- Linux: the control socket is owner-only (0600) and reads at most one short line per connection. All GitHub Actions are pinned to commit SHAs, the Pages workflow no longer holds `id-token: write` outside its deploy job, and the store-screens DPI input is passed through the environment. serde moves off a yanked release. See `SECURITY-AUDIT.md`.
+
 ## v1.8.0
 
 ### Added
