@@ -38,7 +38,7 @@ jobs:
           rustup component add clippy rustfmt
 
       - name: Build tools
-        uses: taiki-e/install-action@9f78f439ff4ba5688fff80825994fe9316579347 # v2
+        uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2
         with:
           tool: cargo-zigbuild,cargo-deb,cargo-generate-rpm
 
