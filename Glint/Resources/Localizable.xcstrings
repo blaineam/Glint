@@ -2561,6 +2561,318 @@
     },
     "v%@": {
       "shouldTranslate": false
+    },
+    "Input Monitoring": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eingabeüberwachung"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monitorización de entrada"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Surveillance de l’entrée"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monitoraggio input"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "入力監視"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "입력 모니터링"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monitoração de Entrada"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "输入监控"
+          }
+        }
+      }
+    },
+    "Input Monitoring access granted": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zugriff auf Eingabeüberwachung erteilt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acceso a Monitorización de entrada concedido"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accès à la surveillance de l’entrée accordé"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accesso a Monitoraggio input concesso"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "入力監視のアクセスを許可済み"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "입력 모니터링 권한 허용됨"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acesso à Monitoração de Entrada concedido"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已获得输入监控权限"
+          }
+        }
+      }
+    },
+    "Input Monitoring access required": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zugriff auf Eingabeüberwachung erforderlich"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se requiere acceso a Monitorización de entrada"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accès à la surveillance de l’entrée requis"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accesso a Monitoraggio input richiesto"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "入力監視のアクセス権が必要"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "입력 모니터링 권한 필요"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acesso à Monitoração de Entrada necessário"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要输入监控权限"
+          }
+        }
+      }
+    },
+    "Open System Settings > Privacy & Security > Input Monitoring and turn on Glint. You will need to quit and relaunch Glint after enabling access.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffne Systemeinstellungen > Datenschutz & Sicherheit > Eingabeüberwachung und schalte Glint ein. Nach dem Aktivieren des Zugriffs musst du Glint beenden und neu starten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre Ajustes del Sistema > Privacidad y seguridad > Monitorización de entrada y activa Glint. Deberás salir de Glint y volver a abrirlo tras conceder el acceso."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrez Réglages Système > Confidentialité et sécurité > Surveillance de l’entrée et activez Glint. Vous devrez quitter et relancer Glint après avoir activé l’accès."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri Impostazioni di Sistema > Privacy e sicurezza > Monitoraggio input e attiva Glint. Dopo aver abilitato l’accesso dovrai chiudere e riaprire Glint."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "システム設定 > プライバシーとセキュリティ > 入力監視 を開き、Glint をオンにしてください。アクセスを許可した後、Glint を終了して再起動する必要があります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시스템 설정 > 개인정보 보호 및 보안 > 입력 모니터링을 열고 Glint를 켜세요. 권한을 허용한 후에는 Glint를 종료했다가 다시 실행해야 합니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abra Ajustes do Sistema > Privacidade e Segurança > Monitoração de Entrada e ative o Glint. Será necessário encerrar e reabrir o Glint após conceder o acesso."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开“系统设置”>“隐私与安全性”>“输入监控”并开启 Glint。启用权限后，需要退出并重新启动 Glint。"
+          }
+        }
+      }
+    },
+    "Only listen to keys": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tasten nur mithören"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo escuchar las teclas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Écouter les touches sans les bloquer"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ascolta solo i tasti"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キーを検知するだけにする"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "키를 감지만 하기"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apenas detectar as teclas"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅监听按键"
+          }
+        }
+      }
+    },
+    "Glint uses Input Monitoring instead of control of your Mac. macOS then reacts to the keys too: its own indicator appears, and its own screen and speakers change in its own steps.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glint nutzt die Eingabeüberwachung statt der Kontrolle über deinen Mac. macOS reagiert dann ebenfalls auf die Tasten: Seine eigene Anzeige erscheint, und sein eigener Bildschirm und seine Lautsprecher ändern sich in eigenen Schritten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glint usa la monitorización de entrada en lugar del control de tu Mac. macOS también reacciona entonces a las teclas: aparece su propio indicador, y su pantalla y sus altavoces cambian con sus propios incrementos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glint utilise la surveillance de l’entrée au lieu du contrôle de votre Mac. macOS réagit alors aussi aux touches : son propre indicateur s’affiche, et son écran et ses haut-parleurs changent selon ses propres paliers."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glint usa il monitoraggio input invece del controllo del Mac. In questo caso anche macOS reagisce ai tasti: appare il suo indicatore, e il suo schermo e i suoi altoparlanti cambiano con incrementi propri."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glint は Mac の制御の代わりに入力監視を使います。その場合 macOS もキーに反応し、macOS 独自のインジケータが表示され、Mac 本体の画面とスピーカーは macOS の刻み幅で変わります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glint가 Mac 제어 대신 입력 모니터링을 사용합니다. 이 경우 macOS도 키에 반응하여 자체 표시기가 나타나고, Mac의 화면과 스피커는 macOS의 단계대로 바뀝니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Glint usa a Monitoração de Entrada em vez do controle do seu Mac. O macOS também reage às teclas: o indicador dele aparece, e a tela e os alto-falantes do Mac mudam nos incrementos do próprio macOS."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glint 使用输入监控，而不是控制你的 Mac。此时 macOS 也会响应这些按键：会显示系统自带的指示，Mac 自身的屏幕和扬声器会按系统的步长变化。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

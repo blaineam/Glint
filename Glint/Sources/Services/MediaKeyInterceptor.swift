@@ -2,11 +2,17 @@ import AppKit
 import Carbon.HIToolbox
 
 /// Intercepts system media keys (brightness, volume) and routes them to DDC control.
-/// Always consumes events and handles everything programmatically — no macOS OSD.
+/// By default it consumes the keys it handles, so macOS never reacts to them. That takes a
+/// filtering event tap, which macOS 27.3+ lists under System & App Protection Override
+/// (Accessibility before that). With `Preferences.listenOnlyKeys` the tap only listens, which
+/// needs Input Monitoring instead; macOS then acts on the keys too, so Glint leaves the
+/// Mac's own screen and speakers to it.
 final class MediaKeyInterceptor: ObservableObject, @unchecked Sendable {
     static let shared = MediaKeyInterceptor()
 
     @Published var isActive = false
+    /// The running tap can see the keys but not swallow them.
+    private(set) var isListening = false
 
     fileprivate var eventTap: CFMachPort?
     private var runLoopSource: CFRunLoopSource?
@@ -14,8 +20,20 @@ final class MediaKeyInterceptor: ObservableObject, @unchecked Sendable {
     /// Background queue for DDC operations so we don't block the event tap.
     private let ddcQueue = DispatchQueue(label: "com.blainemiller.Glint.ddc", qos: .userInteractive)
 
+    /// The only events Glint asks for: NX_SYSDEFINED, which carries the brightness and volume
+    /// keys. Typed keys are never delivered to it.
+    static let eventMask: CGEventMask = 1 << 14
+
     /// Creates the session event tap for `mask`, passing `userInfo` to the C callback.
-    typealias TapFactory = (_ mask: CGEventMask, _ userInfo: UnsafeMutableRawPointer) -> CFMachPort?
+    typealias TapFactory = (_ mask: CGEventMask, _ options: CGEventTapOptions, _ userInfo: UnsafeMutableRawPointer) -> CFMachPort?
+    /// Input Monitoring: whether Glint has it, and the system prompt asking for it.
+    struct ListenAccess {
+        var granted: () -> Bool
+        var request: () -> Void
+        static var system: ListenAccess {
+            ListenAccess(granted: { CGPreflightListenEventAccess() }, request: { _ = CGRequestListenEventAccess() })
+        }
+    }
     /// Switches a tap on or off.
     typealias TapSwitch = (_ tap: CFMachPort, _ enable: Bool) -> Void
     /// Shows the on-screen pill: icon, value, screen.
@@ -25,6 +43,7 @@ final class MediaKeyInterceptor: ObservableObject, @unchecked Sendable {
     private let displayManager: () -> DisplayManager
     private let tapFactory: TapFactory
     private let tapSwitch: TapSwitch
+    private let listenAccess: ListenAccess
     private let presentOSD: OSDPresenter
 
     /// The app uses `shared`; tests inject a fake tap, preferences, display manager and OSD
@@ -34,20 +53,22 @@ final class MediaKeyInterceptor: ObservableObject, @unchecked Sendable {
         displayManager: @escaping () -> DisplayManager = { DisplayManager.shared },
         tapFactory: @escaping TapFactory = MediaKeyInterceptor.systemTap,
         tapSwitch: @escaping TapSwitch = { CGEvent.tapEnable(tap: $0, enable: $1) },
+        listenAccess: ListenAccess = .system,
         presentOSD: @escaping OSDPresenter = { OSDOverlay.shared.show(icon: $0, value: $1, on: $2) }
     ) {
         self.preferences = preferences
         self.displayManager = displayManager
         self.tapFactory = tapFactory
         self.tapSwitch = tapSwitch
+        self.listenAccess = listenAccess
         self.presentOSD = presentOSD
     }
 
-    private static func systemTap(mask: CGEventMask, userInfo: UnsafeMutableRawPointer) -> CFMachPort? {
+    private static func systemTap(mask: CGEventMask, options: CGEventTapOptions, userInfo: UnsafeMutableRawPointer) -> CFMachPort? {
         CGEvent.tapCreate(
             tap: .cgSessionEventTap,
             place: .headInsertEventTap,
-            options: .defaultTap,
+            options: options,
             eventsOfInterest: mask,
             callback: mediaKeyCallback,
             userInfo: userInfo
@@ -59,21 +80,27 @@ final class MediaKeyInterceptor: ObservableObject, @unchecked Sendable {
         ddcQueue.sync {}
     }
 
+    /// Installs the tap the preferences call for. Does nothing, and asks macOS for nothing,
+    /// while neither key interception is switched on.
     func start() {
-        guard eventTap == nil else { return }
+        guard eventTap == nil, preferences().wantsKeys else { return }
 
-        let selfPtr = Unmanaged.passUnretained(self).toOpaque()
-
-        let mask: CGEventMask = (1 << CGEventType.keyDown.rawValue) |
-                                (1 << CGEventType.keyUp.rawValue) |
-                                (1 << 14) // NX_SYSDEFINED
-
-        guard let tap = tapFactory(mask, selfPtr) else {
-            print("[Glint] Failed to create event tap. Grant Accessibility permission.")
+        let listenOnly = preferences().listenOnlyKeys
+        // Without Input Monitoring a listening tap is still created, but never gets an event.
+        if listenOnly && !listenAccess.granted() {
+            listenAccess.request()
             isActive = false
             return
         }
 
+        let selfPtr = Unmanaged.passUnretained(self).toOpaque()
+        guard let tap = tapFactory(Self.eventMask, listenOnly ? .listenOnly : .defaultTap, selfPtr) else {
+            print("[Glint] Failed to create event tap. Grant Glint access in Privacy & Security.")
+            isActive = false
+            return
+        }
+
+        isListening = listenOnly
         eventTap = tap
         runLoopSource = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0)
         CFRunLoopAddSource(CFRunLoopGetCurrent(), runLoopSource, .commonModes)
@@ -93,9 +120,12 @@ final class MediaKeyInterceptor: ObservableObject, @unchecked Sendable {
             if let source = runLoopSource {
                 CFRunLoopRemoveSource(CFRunLoopGetCurrent(), source, .commonModes)
             }
+            // A switched-off tap still counts as holding the access; give it back.
+            CFMachPortInvalidate(tap)
         }
         eventTap = nil
         runLoopSource = nil
+        isListening = false
         isActive = false
     }
 
@@ -118,32 +148,45 @@ final class MediaKeyInterceptor: ObservableObject, @unchecked Sendable {
         )
 
         guard action != .passThrough else { return event }
-        perform(action)
-        return nil // Consume — Glint handles everything
+        perform(action, macOSActsToo: isListening)
+        return isListening ? event : nil // Consumed unless Glint may only listen
     }
 
-    /// Carries out a consuming action off the event-tap thread.
-    private func perform(_ action: Action) {
+    /// Carries out an action off the event-tap thread. `macOSActsToo`: the key also reached
+    /// macOS, which steps the Mac's own screen/speakers and shows its own indicator.
+    private func perform(_ action: Action, macOSActsToo: Bool) {
         switch action {
         case .passThrough:
             return
         case .brightness(let step):
             ddcQueue.async {
-                self.displayManager().adjustBrightness(by: step)
+                let dm = self.displayManager()
+                dm.adjustBrightness(by: step, macOSActsToo: macOSActsToo)
+                // Pointer on the Mac's own screen: macOS already shows the level.
+                if macOSActsToo, let id = dm.displayUnderCursor(), dm.isBuiltIn(id) { return }
                 self.showOSD(.brightness)
             }
         case .volume(let step):
             ddcQueue.async {
-                self.displayManager().adjustVolume(by: step)
+                let dm = self.displayManager()
+                dm.adjustVolume(by: step, macOSActsToo: macOSActsToo)
+                if macOSActsToo && !dm.isAudioOutputDisplayBased() { return }
                 self.showOSD(.volume)
             }
         case .toggleMute:
             ddcQueue.async {
-                let muted = self.displayManager().toggleMute()
+                let dm = self.displayManager()
+                // Let macOS flip its own mute first; the monitors then follow it.
+                if macOSActsToo { Thread.sleep(forTimeInterval: Self.systemMuteSettleTime) }
+                let muted = dm.toggleMute(macOSActsToo: macOSActsToo)
+                if macOSActsToo && !dm.isAudioOutputDisplayBased() { return }
                 self.showMuteOSD(muted: muted)
             }
         }
     }
+
+    /// How long macOS gets to apply its own mute before Glint reads it.
+    static let systemMuteSettleTime: TimeInterval = 0.15
 
     #if DEBUG
     /// UI-test mode: routes a decoded key exactly as the event tap would (XCUITest
@@ -155,12 +198,12 @@ final class MediaKeyInterceptor: ObservableObject, @unchecked Sendable {
             ddcBrightnessAvailable: displayManager().ddcBrightnessAvailable,
             ddcVolumeAvailable: displayManager().ddcVolumeAvailable
         )
-        perform(action)
+        perform(action, macOSActsToo: false)
     }
     #endif
 
     /// What Glint does with a decoded media key. Anything but `.passThrough` consumes the
-    /// event, so macOS never sees it — getting this wrong kills the user's keys.
+    /// event (unless Glint only listens), so macOS never sees it — getting this wrong kills the user's keys.
     enum Action: Equatable {
         case passThrough
         case brightness(Int)

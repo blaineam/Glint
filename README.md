@@ -258,7 +258,9 @@ Yes to all three. DDC/CI works over HDMI, DisplayPort, and USB-C/Thunderbolt —
 <details>
 <summary><strong>Why does Glint need Accessibility access?</strong></summary>
 
-To intercept media key events (brightness, volume) before macOS processes them, Glint uses a `CGEventTap`, which requires Accessibility permission. Without it, Glint can't detect key presses.
+To intercept media key events (brightness, volume) before macOS processes them, Glint uses a `CGEventTap`, which requires Accessibility permission. Without it, Glint can't detect key presses. The tap only receives brightness, volume and media keys, never what you type.
+
+macOS 27.3 and later file this under **System & App Protection Override** and warn that the app can control your entire Mac. If you'd rather not grant that, turn on **Only listen to keys** in Settings: Glint then needs Input Monitoring instead, and macOS reacts to the keys as well (its own indicator appears, and the Mac's own screen and speakers change in macOS's own steps).
 </details>
 
 <details>

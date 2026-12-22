@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 
 @main
@@ -18,6 +19,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var popover: NSPopover?
     private let preferences: Preferences
     private let settings: SettingsWindowController
+    private var keyAccessObserver: AnyCancellable?
 
     override init() {
         preferences = .shared
@@ -49,9 +51,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             UITestMode.applicationDidFinishLaunching(self) { [weak self] in self?.promptAccessibility() }
         } else {
             startInterceptingMediaKeys()
+            followKeyPreferences()
         }
         #else
         startInterceptingMediaKeys()
+        followKeyPreferences()
         #endif
 
         // Listen for preference changes to show/hide menu bar icon
@@ -77,10 +81,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Start intercepting media keys
         MediaKeyInterceptor.shared.start()
 
-        // If event tap failed, prompt for accessibility
-        if !MediaKeyInterceptor.shared.isActive {
+        // If event tap failed, prompt for accessibility. Not when no key feature is on, and
+        // not in listen-only mode, where macOS shows its own Input Monitoring prompt.
+        if !MediaKeyInterceptor.shared.isActive && preferences.wantsKeys && !preferences.listenOnlyKeys {
             promptAccessibility()
         }
+    }
+
+    /// Turning the key features off drops the tap; turning them on, or switching between
+    /// swallowing and listening, installs the right one (and only then asks for access).
+    private func followKeyPreferences() {
+        keyAccessObserver = preferences.$interceptBrightness
+            .combineLatest(preferences.$interceptVolume, preferences.$listenOnlyKeys)
+            .map { brightness, volume, listen in [brightness || volume, (brightness || volume) && listen] }
+            .removeDuplicates()
+            .dropFirst()
+            // @Published fires before the value is stored; start() reads the stored one.
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                MainActor.assumeIsolated {
+                    MediaKeyInterceptor.shared.stop()
+                    self?.startInterceptingMediaKeys()
+                }
+            }
     }
 
     /// Called when the user opens the app a second time (e.g., from Applications).

@@ -78,8 +78,9 @@ func makeFakeInterceptor(
     MediaKeyInterceptor(
         preferences: { preferences },
         displayManager: { displayManager },
-        tapFactory: { _, _ in makeFakeTapPort() },
+        tapFactory: { _, _, _ in makeFakeTapPort() },
         tapSwitch: { _, _ in },
+        listenAccess: .init(granted: { true }, request: {}),
         presentOSD: presentOSD
     )
 }

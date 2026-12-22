@@ -41,17 +41,19 @@ final class MediaKeyInterceptorTests: XCTestCase {
 
     private func makeInterceptor(
         factory: MediaKeyInterceptor.TapFactory? = nil,
-        switchTap: @escaping MediaKeyInterceptor.TapSwitch = { _, _ in }
+        switchTap: @escaping MediaKeyInterceptor.TapSwitch = { _, _ in },
+        listenAccess: MediaKeyInterceptor.ListenAccess = .init(granted: { true }, request: {})
     ) -> MediaKeyInterceptor {
         MediaKeyInterceptor(
             preferences: { [unowned self] in prefs },
             displayManager: { [unowned self] in manager },
-            tapFactory: factory ?? { [unowned self] _, _ in
+            tapFactory: factory ?? { [unowned self] _, _, _ in
                 let port = makeFakeTapPort()
                 ports.append(port)
                 return port
             },
             tapSwitch: switchTap,
+            listenAccess: listenAccess,
             presentOSD: { [unowned self] icon, value, _ in
                 osd.append((icon, value))
                 osdArrived?.fulfill()
@@ -87,8 +89,9 @@ final class MediaKeyInterceptorTests: XCTestCase {
         var switches: [Bool] = []
         var masks: [CGEventMask] = []
         let interceptor = makeInterceptor(
-            factory: { [unowned self] mask, _ in
+            factory: { [unowned self] mask, options, _ in
                 masks.append(mask)
+                XCTAssertEqual(options, .defaultTap, "swallowing the keys is the default")
                 let port = makeFakeTapPort()
                 ports.append(port)
                 return port
@@ -101,9 +104,8 @@ final class MediaKeyInterceptorTests: XCTestCase {
         XCTAssertTrue(interceptor.isActive)
         XCTAssertEqual(switches, [true])
         XCTAssertEqual(masks.count, 1)
-        let mask = masks[0]
-        XCTAssertNotEqual(mask & (1 << 14), 0, "NX_SYSDEFINED must be in the mask")
-        XCTAssertNotEqual(mask & (1 << CGEventType.keyDown.rawValue), 0)
+        XCTAssertEqual(masks[0], 1 << 14, "only NX_SYSDEFINED: Glint must never be handed typed keys")
+        XCTAssertFalse(interceptor.isListening)
 
         interceptor.start()                       // already running: no second tap
         XCTAssertEqual(masks.count, 1)
@@ -118,7 +120,7 @@ final class MediaKeyInterceptorTests: XCTestCase {
     }
 
     func testStartWithoutAccessibilityLeavesTheInterceptorInactive() {
-        let interceptor = makeInterceptor(factory: { _, _ in nil })
+        let interceptor = makeInterceptor(factory: { _, _, _ in nil })
         interceptor.start()
         XCTAssertFalse(interceptor.isActive)
         interceptor.stop()
@@ -127,7 +129,7 @@ final class MediaKeyInterceptorTests: XCTestCase {
 
     func testCanRestartAfterStop() {
         var created = 0
-        let interceptor = makeInterceptor(factory: { [unowned self] _, _ in
+        let interceptor = makeInterceptor(factory: { [unowned self] _, _, _ in
             created += 1
             let port = makeFakeTapPort()
             ports.append(port)
@@ -138,6 +140,80 @@ final class MediaKeyInterceptorTests: XCTestCase {
         interceptor.start()
         XCTAssertEqual(created, 2)
         XCTAssertTrue(interceptor.isActive)
+    }
+
+    func testNoKeyFeatureMeansNoTapAndNoRequest() {
+        prefs.interceptBrightness = false
+        prefs.interceptVolume = false
+        prefs.listenOnlyKeys = true
+        var asked = 0
+        let interceptor = makeInterceptor(
+            factory: { _, _, _ in XCTFail("no tap may be created"); return nil },
+            listenAccess: .init(granted: { false }, request: { asked += 1 })
+        )
+        interceptor.start()
+        XCTAssertFalse(interceptor.isActive)
+        XCTAssertEqual(asked, 0)
+    }
+
+    // MARK: - Listen only
+
+    private func makeListening() -> MediaKeyInterceptor {
+        prefs.listenOnlyKeys = true
+        let interceptor = makeInterceptor(factory: { [unowned self] mask, options, _ in
+            XCTAssertEqual(options, .listenOnly, "a filtering tap would need control of the Mac")
+            XCTAssertEqual(mask, 1 << 14)
+            let port = makeFakeTapPort()
+            ports.append(port)
+            return port
+        })
+        interceptor.start()
+        XCTAssertTrue(interceptor.isActive)
+        XCTAssertTrue(interceptor.isListening)
+        return interceptor
+    }
+
+    func testListenOnlyAsksForInputMonitoringAndWaits() {
+        prefs.listenOnlyKeys = true
+        var asked = 0
+        let interceptor = makeInterceptor(
+            factory: { _, _, _ in XCTFail("no tap before Input Monitoring is granted"); return nil },
+            listenAccess: .init(granted: { false }, request: { asked += 1 })
+        )
+        interceptor.start()
+        XCTAssertEqual(asked, 1)
+        XCTAssertFalse(interceptor.isActive)
+    }
+
+    func testListeningStepsTheMonitorAndLeavesTheKeyToMacOS() throws {
+        let interceptor = makeListening()
+        XCTAssertNotNil(try press(Int32(NX_KEYTYPE_BRIGHTNESS_UP), on: interceptor))
+        XCTAssertEqual(transport.writtenValues(.brightness, on: 10), [56])
+        XCTAssertEqual(osd.map(\.value), [56])
+        interceptor.stop()
+        XCTAssertFalse(interceptor.isListening)
+    }
+
+    func testListeningNeverStepsTheMacsOwnSpeakers() throws {
+        prefs.syncWithBuiltIn = true
+        let interceptor = makeListening()
+        // Built-in output: macOS changes it and shows its own indicator, so Glint does neither.
+        XCTAssertNotNil(try press(Int32(NX_KEYTYPE_SOUND_UP), on: interceptor, expectOSD: false))
+        XCTAssertTrue(audio.setVolumeCalls.isEmpty)
+        XCTAssertFalse(transport.writtenValues(.volume, on: 10).isEmpty, "the monitor still follows")
+        XCTAssertTrue(osd.isEmpty)
+    }
+
+    func testListeningMuteFollowsWhatMacOSDid() throws {
+        prefs.syncWithBuiltIn = true
+        let interceptor = makeListening()
+        audio.muted = true                        // macOS has just muted the Mac
+        XCTAssertNotNil(try press(Int32(NX_KEYTYPE_MUTE), on: interceptor, expectOSD: false))
+        XCTAssertEqual(transport.writtenValues(.volume, on: 10), [0])
+        audio.muted = false                       // and unmuted it again
+        _ = try press(Int32(NX_KEYTYPE_MUTE), on: interceptor, expectOSD: false)
+        XCTAssertEqual(transport.writtenValues(.volume, on: 10), [0, 20], "back to its own volume")
+        XCTAssertTrue(audio.setMutedCalls.isEmpty)
     }
 
     // MARK: - handleMediaKey

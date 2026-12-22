@@ -39,6 +39,15 @@ final class Preferences: ObservableObject, @unchecked Sendable {
         didSet { defaults.set(interceptVolume, forKey: "interceptVolume") }
     }
 
+    /// Only listen to the keys (Input Monitoring) instead of swallowing them, which macOS
+    /// 27.3+ lists as control of the entire Mac. Off by default: macOS then reacts too.
+    @Published var listenOnlyKeys: Bool {
+        didSet { defaults.set(listenOnlyKeys, forKey: "listenOnlyKeys") }
+    }
+
+    /// Whether any feature needs the keys. While false, Glint asks for no access at all.
+    var wantsKeys: Bool { interceptBrightness || interceptVolume }
+
     /// Percent changed per brightness key press.
     @Published var brightnessStep: Double {
         didSet { defaults.set(brightnessStep, forKey: "brightnessStep") }
@@ -86,6 +95,7 @@ final class Preferences: ObservableObject, @unchecked Sendable {
             "launchAtLogin": false,
             "interceptBrightness": true,
             "interceptVolume": true,
+            "listenOnlyKeys": false,
             "alwaysInterceptBrightness": false,
             "alwaysInterceptVolume": false,
             "writeOnlyVolume": false,
@@ -99,6 +109,7 @@ final class Preferences: ObservableObject, @unchecked Sendable {
         launchAtLogin = defaults.bool(forKey: "launchAtLogin")
         interceptBrightness = defaults.bool(forKey: "interceptBrightness")
         interceptVolume = defaults.bool(forKey: "interceptVolume")
+        listenOnlyKeys = defaults.bool(forKey: "listenOnlyKeys")
         brightnessStep = defaults.double(forKey: "brightnessStep")
         volumeStep = defaults.double(forKey: "volumeStep")
         syncWithBuiltIn = defaults.bool(forKey: "syncWithBuiltIn")

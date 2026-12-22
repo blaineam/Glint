@@ -195,6 +195,10 @@ final class DisplayManager: ObservableObject, @unchecked Sendable {
         return NSScreen.screens.first { $0.frame.contains(mouseLocation) }
     }
 
+    func isBuiltIn(_ displayID: CGDirectDisplayID) -> Bool {
+        environment.isBuiltIn(displayID)
+    }
+
     /// Returns brightness percent for any display (built-in or external).
     func brightnessPercent(for displayID: CGDirectDisplayID) -> Int? {
         if environment.isBuiltIn(displayID) {
@@ -292,7 +296,8 @@ final class DisplayManager: ObservableObject, @unchecked Sendable {
 
     // MARK: - Brightness
 
-    func adjustBrightness(by step: Int) {
+    /// `macOSActsToo`: the key wasn't swallowed, so macOS steps the built-in panel itself.
+    func adjustBrightness(by step: Int, macOSActsToo: Bool = false) {
         let syncMode = preferences.syncWithBuiltIn
         let cursorDisplayID = displayUnderCursor()
 
@@ -315,7 +320,7 @@ final class DisplayManager: ObservableObject, @unchecked Sendable {
             }
 
             // Also adjust built-in display
-            if hasBuiltInDisplay() {
+            if hasBuiltInDisplay() && !macOSActsToo {
                 adjustBuiltInBrightness(by: step)
             }
         } else {
@@ -323,7 +328,7 @@ final class DisplayManager: ObservableObject, @unchecked Sendable {
             guard let cursorID = cursorDisplayID else { return }
 
             if environment.isBuiltIn(cursorID) {
-                adjustBuiltInBrightness(by: step)
+                if !macOSActsToo { adjustBuiltInBrightness(by: step) }
             } else if let i = displays.firstIndex(where: { $0.id == cursorID }) {
                 let delta = Self.stepToAbsolute(step, max: displays[i].maxBrightness ?? 100, percent: preferences.brightnessStep)
                 if let result = ddc.adjust(vcp: .brightness, by: delta, on: cursorID) {
@@ -358,7 +363,8 @@ final class DisplayManager: ObservableObject, @unchecked Sendable {
 
     // MARK: - Volume
 
-    func adjustVolume(by step: Int) {
+    /// `macOSActsToo`: the key wasn't swallowed, so macOS steps the system output itself.
+    func adjustVolume(by step: Int, macOSActsToo: Bool = false) {
         let syncMode = preferences.syncWithBuiltIn
         let displayAudio = isAudioOutputDisplayBased()
 
@@ -373,13 +379,13 @@ final class DisplayManager: ObservableObject, @unchecked Sendable {
             for i in displays.indices {
                 adjustDisplayVolume(at: i, step: step)
             }
-            adjustSystemVolume(by: step)
+            if !macOSActsToo { adjustSystemVolume(by: step) }
         } else if displayAudio {
             // Audio going to HDMI/DP — adjust DDC volume only
             for i in displays.indices {
                 adjustDisplayVolume(at: i, step: step)
             }
-        } else {
+        } else if !macOSActsToo {
             // Audio going to built-in/headphones/USB/BT — adjust system volume only
             adjustSystemVolume(by: step)
         }
@@ -438,7 +444,10 @@ final class DisplayManager: ObservableObject, @unchecked Sendable {
     /// muted; otherwise all are unmuted, each display back to the volume it had before it
     /// was muted (remembered per monitor and persisted, so it survives a relaunch).
     /// Displays without DDC volume are ignored.
-    func toggleMute() -> Bool {
+    ///
+    /// `macOSActsToo`: the key wasn't swallowed, so macOS has already flipped the system
+    /// output. The displays follow it, or toggle on their own when it has no mute.
+    func toggleMute(macOSActsToo: Bool = false) -> Bool {
         let syncMode = preferences.syncWithBuiltIn
         let displayAudio = isAudioOutputDisplayBased()
 
@@ -449,7 +458,12 @@ final class DisplayManager: ObservableObject, @unchecked Sendable {
 
         let displayAudible = ddcIndices.contains { (displays[$0].volume ?? 0) > 0 }
         let systemAudible = systemDevice.map { !(audio.isMuted($0) ?? false) } ?? false
-        let mute = displayAudible || systemAudible
+        let mute: Bool
+        if macOSActsToo {
+            mute = systemDevice.flatMap { audio.isMuted($0) } ?? displayAudible
+        } else {
+            mute = displayAudible || systemAudible
+        }
 
         for idx in ddcIndices {
             if mute {
@@ -458,7 +472,7 @@ final class DisplayManager: ObservableObject, @unchecked Sendable {
                 unmuteDisplay(at: idx)
             }
         }
-        if let device = systemDevice {
+        if let device = systemDevice, !macOSActsToo {
             audio.setMuted(mute, on: device)
         }
 

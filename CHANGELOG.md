@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Added
+- **Mac: Only listen to keys** (Settings › Keyboard Controls, off by default). Glint can follow the brightness and volume keys with Input Monitoring instead of the access macOS 27.3 lists as control of your entire Mac. The trade-off: macOS reacts to the keys too, so its own indicator appears, the Mac's own screen and speakers move in macOS's steps, and with *Sync with built-in display* off a MacBook's own screen changes along with the monitor. After switching it on, quit Glint, remove it from System & App Protection Override, reopen it and allow Input Monitoring.
+
+### Changed
+- **Mac: Glint is only handed the brightness and volume keys.** Its event tap used to include every key press, which it ignored. It no longer asks for them.
+- **Mac: no key feature, no permission.** With both *Intercept brightness keys* and *Intercept volume keys* off, Glint releases its access and doesn't ask for any.
+
 ### Security
 - Linux: the control socket is owner-only (0600) and reads at most one short line per connection. All GitHub Actions are pinned to commit SHAs, the Pages workflow no longer holds `id-token: write` outside its deploy job, and the store-screens DPI input is passed through the environment. serde moves off a yanked release. See `SECURITY-AUDIT.md`.
 

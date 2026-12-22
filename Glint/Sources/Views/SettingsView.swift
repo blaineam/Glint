@@ -34,6 +34,11 @@ struct SettingsView: View {
                         .help("Skip DDC volume reads and start at 50%. Volume is tracked in memory and sent via DDC writes only. Enable this if your monitor ignores DDC volume reads but responds to writes.")
                         .padding(.leading, 16)
                 }
+                if prefs.wantsKeys {
+                    Toggle("Only listen to keys", isOn: $prefs.listenOnlyKeys)
+                        .accessibilityIdentifier("glint.settings.listenOnlyKeys")
+                        .help("Glint uses Input Monitoring instead of control of your Mac. macOS then reacts to the keys too: its own indicator appears, and its own screen and speakers change in its own steps.")
+                }
                 Picker("Brightness step", selection: $prefs.brightnessStep) {
                     ForEach(Preferences.stepOptions, id: \.self) { step in
                         Text(step / 100, format: .percent).tag(step)
@@ -61,37 +66,9 @@ struct SettingsView: View {
                     .help("Glint disappears completely. To access settings again, open Glint from Applications.")
             }
 
-            Section("Accessibility") {
-                HStack {
-                    Circle()
-                        .fill(interceptor.isActive ? .green : .orange)
-                        .frame(width: 8, height: 8)
-                    if interceptor.isActive {
-                        Text("Accessibility access granted")
-                            .accessibilityIdentifier("glint.settings.accessibilityStatus")
-                    } else {
-                        VStack(alignment: .leading) {
-                            Text("Accessibility access required")
-                                .foregroundStyle(.orange)
-                                .accessibilityIdentifier("glint.settings.accessibilityStatus")
-                            Text("Open System Settings > Privacy & Security > Accessibility and add Glint. You will need to quit and relaunch Glint after enabling access.")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    Spacer()
-                    if !interceptor.isActive {
-                        Button("Open Settings") {
-                            let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!
-                            #if DEBUG
-                            UITestMode.open(url)
-                            #else
-                            NSWorkspace.shared.open(url)
-                            #endif
-                        }
-                        .accessibilityIdentifier("glint.settings.openAccessibilitySettings")
-                    }
-                }
+            // No key feature on: Glint needs no access, so there is nothing to grant.
+            if prefs.wantsKeys {
+                accessSection
             }
 
             Section("Diagnostics") {
@@ -146,6 +123,65 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
         .frame(width: 400, height: 500)
+    }
+}
+
+// MARK: - Key access
+
+private extension SettingsView {
+    @ViewBuilder var accessSection: some View {
+        if prefs.listenOnlyKeys {
+            Section("Input Monitoring") {
+                accessRow(
+                    granted: Text("Input Monitoring access granted"),
+                    required: Text("Input Monitoring access required"),
+                    steps: Text("Open System Settings > Privacy & Security > Input Monitoring and turn on Glint. You will need to quit and relaunch Glint after enabling access."),
+                    pane: "Privacy_ListenEvent"
+                )
+            }
+        } else {
+            Section("Accessibility") {
+                accessRow(
+                    granted: Text("Accessibility access granted"),
+                    required: Text("Accessibility access required"),
+                    steps: Text("Open System Settings > Privacy & Security > Accessibility and add Glint. You will need to quit and relaunch Glint after enabling access."),
+                    pane: "Privacy_Accessibility"
+                )
+            }
+        }
+    }
+
+    func accessRow(granted: Text, required: Text, steps: Text, pane: String) -> some View {
+        HStack {
+            Circle()
+                .fill(interceptor.isActive ? .green : .orange)
+                .frame(width: 8, height: 8)
+            if interceptor.isActive {
+                granted
+                    .accessibilityIdentifier("glint.settings.accessibilityStatus")
+            } else {
+                VStack(alignment: .leading) {
+                    required
+                        .foregroundStyle(.orange)
+                        .accessibilityIdentifier("glint.settings.accessibilityStatus")
+                    steps
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Spacer()
+            if !interceptor.isActive {
+                Button("Open Settings") {
+                    let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane)")!
+                    #if DEBUG
+                    UITestMode.open(url)
+                    #else
+                    NSWorkspace.shared.open(url)
+                    #endif
+                }
+                .accessibilityIdentifier("glint.settings.openAccessibilitySettings")
+            }
+        }
     }
 }
 
