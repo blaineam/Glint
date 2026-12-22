@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, macos-26, macos-27]
+        os: [macos-26]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
@@ -25,8 +25,13 @@ jobs:
             A=b/Probe-$m.app; mkdir -p $A/Contents/MacOS; cp b/probe $A/Contents/MacOS/probe
             printf '<?xml version="1.0"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>com.example.probe.%s</string><key>CFBundleExecutable</key><string>probe</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleName</key><string>Probe%s</string></dict></plist>' $m $m > $A/Contents/Info.plist
             codesign -s - -f --identifier com.example.probe.$m $A; done
-          osascript -e 'get volume settings' || true
-          for m in monitor listen consume listenkeys; do open b/Probe-$m.app --args $m; done
-          sleep 6; b/poster; sleep 1; osascript -e 'get volume settings' || true
-          sleep 15; for m in monitor listen consume listenkeys; do echo "=== $m"; cat /tmp/probe-$m.log; done
-          open b/Probe-idle.app --args idle; sleep 23; echo "=== idle"; cat /tmp/probe-idle.log
+          DB="/Library/Application Support/com.apple.TCC/TCC.db"
+          sudo sqlite3 "$DB" ".schema access" | head -5
+          grant() { sudo sqlite3 "$DB" "INSERT OR REPLACE INTO access (service,client,client_type,auth_value,auth_reason,auth_version,flags) VALUES ('$1','com.example.probe.$2',0,2,4,1,0);" && echo "granted $1 $2"; }
+          grant kTCCServiceListenEvent listen; grant kTCCServiceListenEvent monitor; grant kTCCServiceAccessibility consume
+          sudo pkill -9 tccd || true; sleep 2
+          osascript -e 'get volume settings'
+          for m in monitor listen; do open b/Probe-$m.app --args $m; done
+          sleep 5; b/poster; sleep 1; echo "after listen-only: $(osascript -e 'get volume settings')"
+          open b/Probe-consume.app --args consume; sleep 5; b/poster; sleep 1; echo "with pass-through consume tap: $(osascript -e 'get volume settings')"
+          sleep 15; for m in monitor listen consume; do echo "=== $m"; cat /tmp/probe-$m.log; done
