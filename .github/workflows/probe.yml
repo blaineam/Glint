@@ -1,0 +1,32 @@
+name: Probe key access (temporary)
+on:
+  push:
+    branches: [probe/key-access]
+permissions:
+  contents: read
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26, macos-27]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - run: |
+          sw_vers; ls /Applications | grep -i xcode
+          grep -rhn "TrustedCheck" /Applications/Xcode*.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/ApplicationServices.framework/Frameworks/HIServices.framework/Headers/AXUIElement.h | sort -u | head -40
+          mkdir -p b && swiftc -o b/poster Scripts/probe/poster.swift
+          swiftc -o b/probe Scripts/probe/probe.swift
+          for m in monitor listen consume listenkeys idle; do
+            A=b/Probe-$m.app; mkdir -p $A/Contents/MacOS; cp b/probe $A/Contents/MacOS/probe
+            printf '<?xml version="1.0"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>com.example.probe.%s</string><key>CFBundleExecutable</key><string>probe</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleName</key><string>Probe%s</string></dict></plist>' $m $m > $A/Contents/Info.plist
+            codesign -s - -f --identifier com.example.probe.$m $A; done
+          osascript -e 'get volume settings' || true
+          for m in monitor listen consume listenkeys; do open b/Probe-$m.app --args $m; done
+          sleep 6; b/poster; sleep 1; osascript -e 'get volume settings' || true
+          sleep 15; for m in monitor listen consume listenkeys; do echo "=== $m"; cat /tmp/probe-$m.log; done
+          open b/Probe-idle.app --args idle; sleep 23; echo "=== idle"; cat /tmp/probe-idle.log
