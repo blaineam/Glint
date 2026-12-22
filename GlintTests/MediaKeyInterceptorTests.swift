@@ -1,5 +1,6 @@
 import AppKit
 import Carbon.HIToolbox
+import CoreAudio
 import XCTest
 @testable import Glint
 
@@ -213,6 +214,18 @@ final class MediaKeyInterceptorTests: XCTestCase {
         audio.muted = false                       // and unmuted it again
         _ = try press(Int32(NX_KEYTYPE_MUTE), on: interceptor, expectOSD: false)
         XCTAssertEqual(transport.writtenValues(.volume, on: 10), [0, 20], "back to its own volume")
+        XCTAssertTrue(audio.setMutedCalls.isEmpty)
+    }
+
+    func testListeningMuteTogglesAMonitorThatPlaysTheSound() throws {
+        prefs.syncWithBuiltIn = true
+        audio.transport = kAudioDeviceTransportTypeHDMI
+        audio.muted = false                       // reported, but macOS can't flip it
+        let interceptor = makeListening()
+        _ = try press(Int32(NX_KEYTYPE_MUTE), on: interceptor)
+        _ = try press(Int32(NX_KEYTYPE_MUTE), on: interceptor)
+        XCTAssertEqual(transport.writtenValues(.volume, on: 10), [0, 20])
+        XCTAssertEqual(osd.map(\.icon), ["speaker.slash.fill", "speaker.wave.2.fill"])
         XCTAssertTrue(audio.setMutedCalls.isEmpty)
     }
 
