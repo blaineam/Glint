@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v1.9.0
+
 ### Added
 - **Mac: Only listen to keys** (Settings › Keyboard Controls, off by default). Glint can follow the brightness and volume keys with Input Monitoring instead of the access macOS 27.3 lists as control of your entire Mac. The trade-off: macOS reacts to the keys too, so its own indicator appears, the Mac's own screen and speakers move in macOS's steps, and with *Sync with built-in display* off a MacBook's own screen changes along with the monitor. After switching it on, quit Glint, remove it from System & App Protection Override, reopen it and allow Input Monitoring.
 
