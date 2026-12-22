@@ -446,7 +446,8 @@ final class DisplayManager: ObservableObject, @unchecked Sendable {
     /// Displays without DDC volume are ignored.
     ///
     /// `macOSActsToo`: the key wasn't swallowed, so macOS has already flipped the system
-    /// output. The displays follow it, or toggle on their own when it has no mute.
+    /// output. The displays follow it, or toggle on their own when sound plays through
+    /// one of them or the output has no mute.
     func toggleMute(macOSActsToo: Bool = false) -> Bool {
         let syncMode = preferences.syncWithBuiltIn
         let displayAudio = isAudioOutputDisplayBased()
@@ -460,7 +461,9 @@ final class DisplayManager: ObservableObject, @unchecked Sendable {
         let systemAudible = systemDevice.map { !(audio.isMuted($0) ?? false) } ?? false
         let mute: Bool
         if macOSActsToo {
-            mute = systemDevice.flatMap { audio.isMuted($0) } ?? displayAudible
+            // A monitor's own output can report a mute that macOS never flips, so don't follow it.
+            let systemMuted = displayAudio ? nil : systemDevice.flatMap { audio.isMuted($0) }
+            mute = systemMuted ?? displayAudible
         } else {
             mute = displayAudible || systemAudible
         }
