@@ -1,0 +1,23 @@
+name: Mac tests (temporary)
+on:
+  push:
+    branches: [ci/narrow-key-access]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        scheme: [Glint, GlintUITests]
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - run: brew install xcodegen && xcodegen generate
+      - name: test
+        run: |
+          set -o pipefail
+          EXTRA=""; [ "${{ matrix.scheme }}" = GlintUITests ] && EXTRA="-only-testing:GlintUITests/SettingsUITests -only-testing:GlintUITests/AccessibilityAlertUITests -only-testing:GlintUITests/MediaKeyUITests"
+          xcodebuild test -scheme ${{ matrix.scheme }} -destination 'platform=macOS,arch=arm64' $EXTRA 2>&1 | grep -E "error:|warning: .*Glint/|Test (Case|Suite).*(failed|passed)|Executed|TEST|XCTAssert" | tail -150
