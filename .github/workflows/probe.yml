@@ -20,7 +20,7 @@ jobs:
         run: |
           sw_vers; csrutil status || true
           mkdir -p b; for f in poster probe taps; do swiftc -o b/$f Scripts/probe/$f.swift; done
-          for m in monitor listen listenhid listenkeys hid consume listennone consumenone asklisten; do
+          for m in monitor listen listenhid listenkeys hid consume listennone consumenone asklisten live; do
             A=b/Probe-$m.app; mkdir -p $A/Contents/MacOS; cp b/probe $A/Contents/MacOS/probe
             printf '<?xml version="1.0"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>com.example.probe.%s</string><key>CFBundleExecutable</key><string>probe</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleName</key><string>Probe%s</string></dict></plist>' $m $m > $A/Contents/Info.plist
             codesign -s - -f --identifier com.example.probe.$m $A; done
@@ -39,6 +39,11 @@ jobs:
           open b/Probe-consumenone.app --args consumenone; open b/Probe-asklisten.app --args asklisten
           sleep 12; for m in monitor listen listenhid listenkeys hid consume listennone consumenone asklisten; do echo "=== $m"; cat /tmp/probe-$m.log; done
           echo "=== permission rows now"; rows
+      - name: does a running app notice a new permission
+        run: |
+          DB="/Library/Application Support/com.apple.TCC/TCC.db"
+          grant() { sudo sqlite3 "$DB" "INSERT OR REPLACE INTO access (service,client,client_type,auth_value,auth_reason,auth_version,flags) VALUES ('$1','com.example.probe.live',0,2,4,1,0);"; sudo pkill -9 tccd; }
+          open b/Probe-live.app --args live; sleep 7; echo "GRANT listen $(date +%S)"; grant kTCCServiceListenEvent; sleep 9; grant kTCCServiceAccessibility; sleep 9; cat /tmp/probe-live.log
       - name: Glint 1.9.0 itself
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |

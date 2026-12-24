@@ -39,6 +39,14 @@ case "monitor": keep = NSEvent.addGlobalMonitorForEvents(matching: .systemDefine
 case "listen": tap(.listenOnly, 1 << 14)
 case "listennone": tap(.listenOnly, 1 << 14)
 case "consumenone": tap(.defaultTap, 1 << 14)
+case "live":
+  _ = CGRequestListenEventAccess()
+  Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { _ in
+    var made = false, on = false
+    if let t = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap, options: .listenOnly, eventsOfInterest: 1 << 14, callback: cb, userInfo: nil) {
+      made = true; let src = CFMachPortCreateRunLoopSource(nil, t, 0)!; CFRunLoopAddSource(CFRunLoopGetMain(), src, .commonModes)
+      CGEvent.tapEnable(tap: t, enable: true); on = CGEvent.tapIsEnabled(tap: t); CFMachPortInvalidate(t) }
+    log("live listen=\(CGPreflightListenEventAccess()) hid=\(IOHIDCheckAccess(kIOHIDRequestTypeListenEvent).rawValue) ax=\(AXIsProcessTrusted()) post=\(CGPreflightPostEventAccess()) listenTap=\(made)/\(on)") }
 case "asklisten": log("request=\(CGRequestListenEventAccess())")
 case "listenhid": tap(.listenOnly, 1 << 14, .cghidEventTap)
 case "hid":
@@ -59,5 +67,5 @@ case "idle":
   step("declareUserActivity", { var id: IOPMAssertionID = 0; log("rc=\(IOPMAssertionDeclareUserActivity("probe" as CFString, kIOPMUserActiveLocal, &id))") }, 12)
   step("post", { CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: CGPoint(x: 210, y: 210), mouseButton: .left)?.post(tap: .cghidEventTap) }, 16)
 default: break }
-DispatchQueue.main.asyncAfter(deadline: .now() + 20) { log("done"); exit(0) }
+DispatchQueue.main.asyncAfter(deadline: .now() + (mode == "live" ? 34 : 20)) { log("done"); exit(0) }
 app.run()
