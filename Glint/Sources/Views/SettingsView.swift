@@ -35,9 +35,13 @@ struct SettingsView: View {
                         .padding(.leading, 16)
                 }
                 if prefs.wantsKeys {
-                    Toggle("Only listen to keys", isOn: $prefs.listenOnlyKeys)
-                        .accessibilityIdentifier("glint.settings.listenOnlyKeys")
-                        .help("Glint uses Input Monitoring instead of control of your Mac. macOS then reacts to the keys too: its own indicator appears, and its own screen and speakers change in its own steps.")
+                    Picker("Read the keys with", selection: $prefs.keyMethod) {
+                        Text("Shortcuts (no permission)").tag(KeyMethod.shortcuts)
+                        Text("Input Monitoring").tag(KeyMethod.listen)
+                        Text("Accessibility").tag(KeyMethod.control)
+                    }
+                    .accessibilityIdentifier("glint.settings.keyMethod")
+                    .help(keyMethodHelp)
                 }
                 Picker("Brightness step", selection: $prefs.brightnessStep) {
                     ForEach(Preferences.stepOptions, id: \.self) { step in
@@ -130,7 +134,15 @@ struct SettingsView: View {
 
 private extension SettingsView {
     @ViewBuilder var accessSection: some View {
-        if prefs.listenOnlyKeys {
+        switch prefs.keyMethod {
+        case .shortcuts:
+            if prefs.wantsKeys && !interceptor.isActive {
+                Section("Keyboard Controls") {
+                    Text("Another app is using F16–F20, so Glint can't read some of the keys.")
+                        .foregroundStyle(.orange)
+                }
+            }
+        case .listen:
             Section("Input Monitoring") {
                 accessRow(
                     granted: Text("Input Monitoring access granted"),
@@ -139,7 +151,7 @@ private extension SettingsView {
                     pane: "Privacy_ListenEvent"
                 )
             }
-        } else {
+        case .control:
             Section("Accessibility") {
                 accessRow(
                     granted: Text("Accessibility access granted"),
@@ -148,6 +160,17 @@ private extension SettingsView {
                     pane: "Privacy_Accessibility"
                 )
             }
+        }
+    }
+
+    var keyMethodHelp: LocalizedStringKey {
+        switch prefs.keyMethod {
+        case .shortcuts:
+            "While a monitor Glint controls is connected, the keys act as F16–F20, which Glint uses as shortcuts. If Glint is force-quit, open it again to get the keys back."
+        case .listen:
+            "Glint uses Input Monitoring instead of control of your Mac. macOS then reacts to the keys too: its own indicator appears, and its own screen and speakers change in its own steps."
+        case .control:
+            "Glint keeps the keys from macOS. macOS 27.3 and later warn that this lets an app control your entire Mac."
         }
     }
 
@@ -174,10 +197,10 @@ private extension SettingsView {
                 Button("Open Settings") {
                     let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane)")!
                     #if DEBUG
-                    if !UITestMode.isActive && !prefs.listenOnlyKeys { interceptor.requestControl() }
+                    if !UITestMode.isActive && prefs.keyMethod == .control { interceptor.requestControl() }
                     UITestMode.open(url)
                     #else
-                    if !prefs.listenOnlyKeys { interceptor.requestControl() }
+                    if prefs.keyMethod == .control { interceptor.requestControl() }
                     NSWorkspace.shared.open(url)
                     #endif
                 }

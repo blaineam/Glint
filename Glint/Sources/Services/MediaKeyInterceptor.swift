@@ -1,18 +1,25 @@
 import AppKit
 import Carbon.HIToolbox
 
-/// Intercepts system media keys (brightness, volume) and routes them to DDC control.
-/// By default it consumes the keys it handles, so macOS never reacts to them. That takes a
-/// filtering event tap, which macOS 27.3+ lists under System & App Protection Override
-/// (Accessibility before that). With `Preferences.listenOnlyKeys` the tap only listens, which
-/// needs Input Monitoring instead; macOS then acts on the keys too, so Glint leaves the
-/// Mac's own screen and speakers to it.
+/// Gets the system media keys (brightness, volume) and routes them to DDC control, by the
+/// method `Preferences.keyMethod` names. With `.shortcuts` it needs no permission. With
+/// `.control` a filtering event tap consumes the keys it handles, so macOS never reacts to
+/// them. With `.listen` the tap only listens; macOS then acts on the keys too, so Glint
+/// leaves the Mac's own screen and speakers to it.
 final class MediaKeyInterceptor: ObservableObject, @unchecked Sendable {
     static let shared = MediaKeyInterceptor()
 
     @Published var isActive = false
     /// The running tap can see the keys but not swallow them.
     private(set) var isListening = false
+
+    private var shortcuts: KeyShortcuts?
+    private var shortcutTimer: Timer?
+    private var awayReasons: Set<String> = []
+    private let hotKeys = MediaHotKeys()
+    private let shortcutFactory: ShortcutFactory?
+    /// Makes the shortcuts for the keys `wanted` returns.
+    typealias ShortcutFactory = (_ wanted: @escaping () -> [KeyShortcuts.Key]) -> KeyShortcuts
 
     fileprivate var eventTap: CFMachPort?
     private var runLoopSource: CFRunLoopSource?
@@ -37,7 +44,7 @@ final class MediaKeyInterceptor: ObservableObject, @unchecked Sendable {
         }
         /// Control of the Mac, for a tap that swallows keys.
         static var control: KeyAccess {
-            KeyAccess(granted: { CGPreflightPostEventAccess() }, request: { _ = CGRequestPostEventAccess() })
+            KeyAccess(granted: { CGPreflightPostEventAccess() || AXIsProcessTrusted() }, request: { _ = CGRequestPostEventAccess() })
         }
     }
     /// Switches a tap on or off.
@@ -65,6 +72,7 @@ final class MediaKeyInterceptor: ObservableObject, @unchecked Sendable {
         tapSwitch: @escaping TapSwitch = { CGEvent.tapEnable(tap: $0, enable: $1) },
         listenAccess: KeyAccess = .listen,
         controlAccess: KeyAccess = .control,
+        shortcutFactory: ShortcutFactory? = nil,
         presentOSD: @escaping OSDPresenter = { OSDOverlay.shared.show(icon: $0, value: $1, on: $2) }
     ) {
         self.preferences = preferences
@@ -73,6 +81,7 @@ final class MediaKeyInterceptor: ObservableObject, @unchecked Sendable {
         self.tapSwitch = tapSwitch
         self.listenAccess = listenAccess
         self.controlAccess = controlAccess
+        self.shortcutFactory = shortcutFactory
         self.presentOSD = presentOSD
     }
 
@@ -97,15 +106,80 @@ final class MediaKeyInterceptor: ObservableObject, @unchecked Sendable {
     /// it waits for it. Creating a swallowing tap without control of the Mac makes macOS warn
     /// about Glint, so that is only asked for in `requestControl()`, when the user says so.
     func start() {
-        guard eventTap == nil, preferences().wantsKeys else { return }
-        let access = preferences().listenOnlyKeys ? listenAccess : controlAccess
+        guard preferences().wantsKeys else { return clearLeftoverShortcuts() }
+        guard preferences().keyMethod != .shortcuts else { return startShortcuts() }
+        clearLeftoverShortcuts()
+        guard eventTap == nil else { return }
         if access.granted() {
             installTap()
         } else {
-            if preferences().listenOnlyKeys { listenAccess.request() }
+            if preferences().keyMethod == .listen { listenAccess.request() }
             waitForAccess()
         }
     }
+
+    private var access: KeyAccess { preferences().keyMethod == .listen ? listenAccess : controlAccess }
+
+    // MARK: Shortcuts
+
+    private func makeShortcuts() -> KeyShortcuts {
+        let wanted: () -> [KeyShortcuts.Key] = { [weak self] in self?.shortcutKeys() ?? [] }
+        if let shortcutFactory { return shortcutFactory(wanted) }
+        hotKeys.onPress = { [weak self] in self?.handleShortcut($0) }
+        return KeyShortcuts(keyMap: .system, hotKeys: hotKeys.hotKeys, wanted: wanted)
+    }
+
+    private func startShortcuts() {
+        guard shortcuts == nil else { return }
+        let shortcuts = makeShortcuts()
+        self.shortcuts = shortcuts
+        shortcuts.setPaused(!awayReasons.isEmpty)
+        shortcuts.start()
+        isActive = shortcuts.hasEveryKey
+        // Monitors and keyboards come and go, and other apps replace the key map.
+        let timer = Timer(timeInterval: 5, repeats: true) { [weak self] _ in self?.refreshShortcuts() }
+        timer.tolerance = 2
+        RunLoop.main.add(timer, forMode: .common)
+        shortcutTimer = timer
+    }
+
+    /// A crashed Glint leaves its key map behind; without this the keys would stay dead.
+    private func clearLeftoverShortcuts() {
+        if shortcuts == nil { makeShortcuts().stop() }
+    }
+
+    func refreshShortcuts() {
+        guard let shortcuts else { return }
+        shortcuts.refresh()
+        if isActive != shortcuts.hasEveryKey { isActive = shortcuts.hasEveryKey }
+    }
+
+    /// Locked, screen saver or another user's session: the keys go back to macOS.
+    /// They can overlap (the screen saver ends on the lock screen), so each reason counts.
+    func setAway(_ away: Bool, because reason: String) {
+        if away { awayReasons.insert(reason) } else { awayReasons.remove(reason) }
+        shortcuts?.setPaused(!awayReasons.isEmpty)
+    }
+
+    /// The keys Glint would handle right now. The rest keep working as macOS has them.
+    private func shortcutKeys() -> [KeyShortcuts.Key] {
+        KeyShortcuts.allKeys.filter { action(for: MediaKey(keyCode: $0.mediaKey, isDown: true)) != .passThrough }
+    }
+
+    func handleShortcut(_ mediaKey: Int) {
+        perform(action(for: MediaKey(keyCode: mediaKey, isDown: true)), macOSActsToo: false)
+    }
+
+    private func action(for key: MediaKey) -> Action {
+        Self.action(
+            for: key,
+            prefs: preferences(),
+            ddcBrightnessAvailable: displayManager().ddcBrightnessAvailable,
+            ddcVolumeAvailable: displayManager().ddcVolumeAvailable
+        )
+    }
+
+    // MARK: Event tap
 
     /// The user chose to give Glint control of the Mac: has macOS list Glint for it.
     func requestControl() {
@@ -122,14 +196,14 @@ final class MediaKeyInterceptor: ObservableObject, @unchecked Sendable {
     /// Installs the tap once the permission has arrived, so no relaunch is needed.
     func checkAccess() {
         guard accessTimer != nil else { return }
-        guard (preferences().listenOnlyKeys ? listenAccess : controlAccess).granted() else { return }
+        guard access.granted() else { return }
         accessTimer?.invalidate()
         accessTimer = nil
         if eventTap == nil { installTap() }
     }
 
     private func installTap() {
-        let listenOnly = preferences().listenOnlyKeys
+        let listenOnly = preferences().keyMethod == .listen
         let selfPtr = Unmanaged.passUnretained(self).toOpaque()
         guard let tap = tapFactory(Self.eventMask, listenOnly ? .listenOnly : .defaultTap, selfPtr) else {
             print("[Glint] Failed to create event tap. Grant Glint access in Privacy & Security.")
@@ -152,6 +226,10 @@ final class MediaKeyInterceptor: ObservableObject, @unchecked Sendable {
     }
 
     func stop() {
+        shortcutTimer?.invalidate()
+        shortcutTimer = nil
+        shortcuts?.stop()
+        shortcuts = nil
         accessTimer?.invalidate()
         accessTimer = nil
         if let tap = eventTap {
@@ -178,13 +256,7 @@ final class MediaKeyInterceptor: ObservableObject, @unchecked Sendable {
             return event
         }
 
-        let key = MediaKey(data1: nsEvent.data1)
-        let action = Self.action(
-            for: key,
-            prefs: preferences(),
-            ddcBrightnessAvailable: displayManager().ddcBrightnessAvailable,
-            ddcVolumeAvailable: displayManager().ddcVolumeAvailable
-        )
+        let action = action(for: MediaKey(data1: nsEvent.data1))
 
         guard action != .passThrough else { return event }
         perform(action, macOSActsToo: isListening)
@@ -231,13 +303,7 @@ final class MediaKeyInterceptor: ObservableObject, @unchecked Sendable {
     /// UI-test mode: routes a decoded key exactly as the event tap would (XCUITest
     /// cannot synthesize NX_SYSDEFINED events).
     func simulate(_ key: MediaKey) {
-        let action = Self.action(
-            for: key,
-            prefs: preferences(),
-            ddcBrightnessAvailable: displayManager().ddcBrightnessAvailable,
-            ddcVolumeAvailable: displayManager().ddcVolumeAvailable
-        )
-        perform(action, macOSActsToo: false)
+        perform(action(for: key), macOSActsToo: false)
     }
     #endif
 

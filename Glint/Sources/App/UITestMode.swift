@@ -56,6 +56,8 @@ enum UITestMode {
         if env["GLINT_UITEST_HIDE_ICON"] == "1" {
             defaults.set(true, forKey: "hideMenuBarIcon")
         }
+        // The same on every macOS a test runs on.
+        defaults.set(env["GLINT_UITEST_KEY_METHOD"] ?? KeyMethod.control.rawValue, forKey: "keyMethod")
         return Preferences(defaults: defaults, loginItem: { _ in })
     }
 

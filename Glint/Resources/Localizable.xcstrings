@@ -2770,58 +2770,6 @@
         }
       }
     },
-    "Only listen to keys": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tasten nur mithören"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Solo escuchar las teclas"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Écouter les touches sans les bloquer"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ascolta solo i tasti"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "キーを検知するだけにする"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "키를 감지만 하기"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apenas detectar as teclas"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "仅监听按键"
-          }
-        }
-      }
-    },
     "Glint uses Input Monitoring instead of control of your Mac. macOS then reacts to the keys too: its own indicator appears, and its own screen and speakers change in its own steps.": {
       "localizations": {
         "de": {
@@ -2870,6 +2818,266 @@
           "stringUnit": {
             "state": "translated",
             "value": "Glint 使用输入监控，而不是控制你的 Mac。此时 macOS 也会响应这些按键：会显示系统自带的指示，Mac 自身的屏幕和扬声器会按系统的步长变化。"
+          }
+        }
+      }
+    },
+    "Read the keys with": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tasten lesen über"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leer las teclas con"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lire les touches avec"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leggi i tasti con"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キーの読み取り方法"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "키를 읽는 방법"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ler as teclas com"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按键读取方式"
+          }
+        }
+      }
+    },
+    "Shortcuts (no permission)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kurzbefehle (keine Berechtigung)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atajos (sin permiso)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raccourcis (sans autorisation)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scorciatoie (nessun permesso)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ショートカット（権限不要）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "단축키(권한 필요 없음)"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atalhos (sem permissão)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快捷键（无需权限）"
+          }
+        }
+      }
+    },
+    "Another app is using F16–F20, so Glint can't read some of the keys.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine andere App verwendet F16–F20, daher kann Glint einige Tasten nicht lesen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otra app está usando F16–F20, así que Glint no puede leer algunas teclas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une autre app utilise F16–F20 : Glint ne peut pas lire certaines touches."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un'altra app usa F16–F20, quindi Glint non può leggere alcuni tasti."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "別のアプリが F16〜F20 を使用しているため、Glint は一部のキーを読み取れません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다른 앱이 F16–F20을 사용 중이어서 Glint가 일부 키를 읽을 수 없습니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Outro app está usando F16–F20, então o Glint não consegue ler algumas teclas."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他 App 正在使用 F16–F20，因此 Glint 无法读取部分按键。"
+          }
+        }
+      }
+    },
+    "While a monitor Glint controls is connected, the keys act as F16–F20, which Glint uses as shortcuts. If Glint is force-quit, open it again to get the keys back.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solange ein von Glint gesteuerter Monitor angeschlossen ist, wirken die Tasten als F16–F20, die Glint als Kurzbefehle nutzt. Wenn Glint sofort beendet wurde, öffne es erneut, damit die Tasten wieder funktionieren."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mientras haya conectado un monitor que Glint controla, las teclas actúan como F16–F20, que Glint usa como atajos. Si se fuerza la salida de Glint, vuelve a abrirlo para recuperar las teclas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tant qu'un moniteur contrôlé par Glint est connecté, les touches agissent comme F16–F20, que Glint utilise comme raccourcis. Si vous forcez Glint à quitter, rouvrez-le pour récupérer les touches."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finché è collegato un monitor controllato da Glint, i tasti agiscono come F16–F20, che Glint usa come scorciatoie. Se Glint viene chiuso forzatamente, riaprilo per ripristinare i tasti."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glint が制御するモニターの接続中、キーは F16〜F20 として動作し、Glint がショートカットとして使います。Glint を強制終了した場合は、もう一度開くとキーが元に戻ります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glint가 제어하는 모니터가 연결되어 있는 동안 키가 F16–F20으로 동작하며 Glint가 이를 단축키로 사용합니다. Glint를 강제 종료했다면 다시 열어야 키가 돌아옵니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enquanto um monitor controlado pelo Glint estiver conectado, as teclas agem como F16–F20, que o Glint usa como atalhos. Se o Glint for encerrado à força, abra-o de novo para recuperar as teclas."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连接 Glint 所控制的显示器时，这些按键会作为 F16–F20 使用，由 Glint 用作快捷键。如果强制退出了 Glint，请重新打开它以恢复按键。"
+          }
+        }
+      }
+    },
+    "Glint keeps the keys from macOS. macOS 27.3 and later warn that this lets an app control your entire Mac.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glint hält die Tasten von macOS fern. macOS 27.3 und neuer warnt, dass eine App damit deinen gesamten Mac steuern kann."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glint evita que las teclas lleguen a macOS. macOS 27.3 y posteriores avisan de que esto permite a una app controlar todo el Mac."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glint empêche les touches d'atteindre macOS. macOS 27.3 et versions ultérieures avertissent que cela permet à une app de contrôler tout votre Mac."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glint impedisce ai tasti di arrivare a macOS. macOS 27.3 e successivi avvisano che questo consente a un'app di controllare l'intero Mac."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glint がキーを macOS に渡さないようにします。macOS 27.3 以降では、アプリが Mac 全体を制御できるという警告が表示されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glint가 키를 macOS에 전달하지 않습니다. macOS 27.3 이상에서는 앱이 Mac 전체를 제어할 수 있다고 경고합니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Glint impede que as teclas cheguem ao macOS. O macOS 27.3 e posteriores avisam que isso permite que um app controle todo o Mac."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glint 不会把这些按键交给 macOS。macOS 27.3 及更高版本会警告：这会让 App 控制你的整台 Mac。"
           }
         }
       }

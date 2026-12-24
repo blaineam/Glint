@@ -20,6 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let preferences: Preferences
     private let settings: SettingsWindowController
     private var keyAccessObserver: AnyCancellable?
+    private var quitSignals: [DispatchSourceSignal] = []
 
     override init() {
         preferences = .shared
@@ -50,10 +51,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // GlintUITests: no event tap; Accessibility state and alert are stubbed.
             UITestMode.applicationDidFinishLaunching(self) { [weak self] in self?.promptAccessibility() }
         } else {
+            handKeysBackWhenAway()
             followKeyPreferences()
             startInterceptingMediaKeys()
         }
         #else
+        handKeysBackWhenAway()
         followKeyPreferences()
         startInterceptingMediaKeys()
         #endif
@@ -82,18 +85,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         MediaKeyInterceptor.shared.start()
 
         // If event tap failed, prompt for accessibility. Not when no key feature is on, and
-        // not in listen-only mode, where macOS shows its own Input Monitoring prompt.
-        if !MediaKeyInterceptor.shared.isActive && preferences.wantsKeys && !preferences.listenOnlyKeys {
+        // with the other methods: one shows macOS's own Input Monitoring prompt, one needs nothing.
+        if !MediaKeyInterceptor.shared.isActive && preferences.wantsKeys && preferences.keyMethod == .control {
             promptAccessibility()
         }
     }
 
-    /// Turning the key features off drops the tap; turning them on, or switching between
-    /// swallowing and listening, installs the right one (and only then asks for access).
+    /// Turning the key features off lets go of the keys; turning them on, or picking another
+    /// key method, starts the right one (and only then asks for access it needs).
     private func followKeyPreferences() {
         keyAccessObserver = preferences.$interceptBrightness
-            .combineLatest(preferences.$interceptVolume, preferences.$listenOnlyKeys)
-            .map { brightness, volume, listen in [brightness || volume, (brightness || volume) && listen] }
+            .combineLatest(preferences.$interceptVolume, preferences.$keyMethod)
+            .map { brightness, volume, method in brightness || volume ? method : nil }
             .removeDuplicates()
             .dropFirst()
             // @Published fires before the value is stored; start() reads the stored one.
@@ -104,6 +107,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     self?.startInterceptingMediaKeys()
                 }
             }
+    }
+
+    /// Shortcuts don't fire behind the lock screen or screen saver, and the key map is shared
+    /// with every user, so the keys go back to macOS there, and for good when Glint quits.
+    private func handKeysBackWhenAway() {
+        let lock = DistributedNotificationCenter.default(), session = NSWorkspace.shared.notificationCenter
+        let absences: [(NotificationCenter, away: String, back: String)] = [
+            (lock, "com.apple.screenIsLocked", "com.apple.screenIsUnlocked"),
+            (lock, "com.apple.screensaver.didstart", "com.apple.screensaver.didstop"),
+            (session, NSWorkspace.sessionDidResignActiveNotification.rawValue, NSWorkspace.sessionDidBecomeActiveNotification.rawValue),
+        ]
+        for (center, away, back) in absences {
+            for name in [away, back] {
+                center.addObserver(forName: .init(name), object: nil, queue: .main) { _ in
+                    MediaKeyInterceptor.shared.setAway(name == away, because: away)
+                }
+            }
+        }
+        // `kill` and shutdown scripts skip applicationWillTerminate unless caught.
+        quitSignals = [SIGTERM, SIGINT, SIGHUP].map { number in
+            signal(number, SIG_IGN)
+            let source = DispatchSource.makeSignalSource(signal: number, queue: .main)
+            source.setEventHandler { MainActor.assumeIsolated { NSApp.terminate(nil) } }
+            source.resume()
+            return source
+        }
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        MediaKeyInterceptor.shared.stop()
     }
 
     /// Called when the user opens the app a second time (e.g., from Applications).

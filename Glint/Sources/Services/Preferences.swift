@@ -1,6 +1,17 @@
 import Foundation
 import ServiceManagement
 
+/// How Glint gets the brightness and volume keys.
+enum KeyMethod: String, CaseIterable {
+    /// Function-key shortcuts (`KeyShortcuts`): no permission.
+    case shortcuts
+    /// An event tap that only listens: Input Monitoring, and macOS reacts to the keys too.
+    case listen
+    /// An event tap that swallows the keys: Accessibility, which macOS 27.3+ files under
+    /// System & App Protection Override as control of the entire Mac.
+    case control
+}
+
 final class Preferences: ObservableObject, @unchecked Sendable {
     static let shared: Preferences = {
         #if DEBUG
@@ -39,10 +50,15 @@ final class Preferences: ObservableObject, @unchecked Sendable {
         didSet { defaults.set(interceptVolume, forKey: "interceptVolume") }
     }
 
-    /// Only listen to the keys (Input Monitoring) instead of swallowing them, which macOS
-    /// 27.3+ lists as control of the entire Mac. Off by default: macOS then reacts too.
-    @Published var listenOnlyKeys: Bool {
-        didSet { defaults.set(listenOnlyKeys, forKey: "listenOnlyKeys") }
+    @Published var keyMethod: KeyMethod {
+        didSet { defaults.set(keyMethod.rawValue, forKey: "keyMethod") }
+    }
+
+    /// Until the user picks one: no permission on macOS 27.3+, which warns about anything more;
+    /// earlier macOS keeps what Glint already used there.
+    static func defaultKeyMethod(macOS version: OperatingSystemVersion, listenOnly: Bool) -> KeyMethod {
+        if (version.majorVersion, version.minorVersion) >= (27, 3) { return .shortcuts }
+        return listenOnly ? .listen : .control
     }
 
     /// Whether any feature needs the keys. While false, Glint asks for no access at all.
@@ -87,7 +103,8 @@ final class Preferences: ObservableObject, @unchecked Sendable {
 
     /// `defaults` is the store every preference reads and writes (`.standard` in the app;
     /// a throwaway suite in tests).
-    init(defaults: UserDefaults = .standard, loginItem: @escaping (Bool) -> Void = Preferences.updateLoginItem) {
+    init(defaults: UserDefaults = .standard, loginItem: @escaping (Bool) -> Void = Preferences.updateLoginItem,
+         macOS: OperatingSystemVersion = ProcessInfo.processInfo.operatingSystemVersion) {
         self.defaults = defaults
         self.loginItem = loginItem
         // Register defaults
@@ -95,7 +112,6 @@ final class Preferences: ObservableObject, @unchecked Sendable {
             "launchAtLogin": false,
             "interceptBrightness": true,
             "interceptVolume": true,
-            "listenOnlyKeys": false,
             "alwaysInterceptBrightness": false,
             "alwaysInterceptVolume": false,
             "writeOnlyVolume": false,
@@ -109,7 +125,9 @@ final class Preferences: ObservableObject, @unchecked Sendable {
         launchAtLogin = defaults.bool(forKey: "launchAtLogin")
         interceptBrightness = defaults.bool(forKey: "interceptBrightness")
         interceptVolume = defaults.bool(forKey: "interceptVolume")
-        listenOnlyKeys = defaults.bool(forKey: "listenOnlyKeys")
+        // "listenOnlyKeys" was the only choice in 1.9.0.
+        keyMethod = defaults.string(forKey: "keyMethod").flatMap(KeyMethod.init)
+            ?? Self.defaultKeyMethod(macOS: macOS, listenOnly: defaults.bool(forKey: "listenOnlyKeys"))
         brightnessStep = defaults.double(forKey: "brightnessStep")
         volumeStep = defaults.double(forKey: "volumeStep")
         syncWithBuiltIn = defaults.bool(forKey: "syncWithBuiltIn")

@@ -100,16 +100,22 @@ final class SettingsUITests: GlintUITestCase {
                     "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")
     }
 
-    func testListenOnlySwapsAccessibilityForInputMonitoring() {
-        launch(["GLINT_UITEST_ACCESSIBILITY": "denied"])
+    func testKeyMethodDecidesWhichPermissionIsAskedFor() {
+        launch(["GLINT_UITEST_ACCESSIBILITY": "denied", "GLINT_UITEST_KEY_METHOD": "listen"])
         openSettings()
-        waitForToggle(settings("listenOnlyKeys"), on: false)
-        flip(settings("listenOnlyKeys"))
         waitForText(settings("accessibilityStatus"), "Input Monitoring access required")
         reveal(settings("openAccessibilitySettings"))
         settings("openAccessibilitySettings").click()
         waitForText(element("glint.uitest.lastOpenedURL", in: harness),
                     "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent")
+    }
+
+    func testShortcutsAskForNothing() {
+        launch(["GLINT_UITEST_KEY_METHOD": "shortcuts"])
+        openSettings()
+        XCTAssertTrue(settings("keyMethod").appears(timeout: Self.timeout))
+        XCTAssertFalse(settings("accessibilityStatus").exists)
+        XCTAssertFalse(settings("openAccessibilitySettings").exists)
     }
 
     func testSupportSectionsRenderAndComposeMail() {
