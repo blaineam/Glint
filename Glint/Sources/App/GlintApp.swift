@@ -2,6 +2,13 @@ import Combine
 import SwiftUI
 
 @main
+enum Launcher {
+    static func main() {
+        if KeyMapGuard.runIfRequested() { return }
+        GlintApp.main()
+    }
+}
+
 struct GlintApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
 

@@ -10,7 +10,7 @@ import Carbon.HIToolbox
 ///
 /// The key map belongs to the system, not to Glint: it outlives the process until a restart. So
 /// it is set only while Glint can act on the keys, taken back on quit, lock and screen saver
-/// (where shortcuts don't fire), and a leftover from a crash is cleared on the next launch.
+/// (where shortcuts don't fire), and `KeyMapGuard` takes it back if Glint dies any other way.
 final class KeyShortcuts {
     /// One key: every code keyboards send for it, and the function key standing in for it.
     struct Key: Equatable {
@@ -146,6 +146,57 @@ extension KeyShortcuts.KeyMap {
         },
         keyboards: { Set(((GlintCopyKeyboardIDs() as? [NSNumber]) ?? []).map(\.uint64Value)) }
     )
+}
+
+// MARK: - Giving the keys back when Glint dies
+
+/// A second, idle copy of Glint's program that waits for Glint to end, however it ends (quit,
+/// crash, force-quit), and then removes Glint's entries from the key map. Without it the
+/// brightness and volume keys would do nothing until a restart.
+enum KeyMapGuard {
+    static let argument = "--give-keys-back-after"
+    nonisolated(unsafe) private static var process: Process?
+
+    /// Starts the guard for this process, once.
+    static func start() {
+        guard process?.isRunning != true, let program = Bundle.main.executableURL else { return }
+        let guardProcess = Process()
+        guardProcess.executableURL = program
+        guardProcess.arguments = [argument, String(getpid())]
+        guardProcess.standardInput = FileHandle.nullDevice
+        do { try guardProcess.run(); process = guardProcess } catch { print("[Glint] No key map guard: \(error)") }
+    }
+
+    /// In the guard's own process: waits, gives the keys back and returns true.
+    static func runIfRequested(_ arguments: [String] = CommandLine.arguments) -> Bool {
+        guard let index = arguments.firstIndex(of: argument) else { return false }
+        guard index + 1 < arguments.count, let glint = pid_t(arguments[index + 1]) else { return true }
+        // Whatever ends Glint may be sent to the guard as well; it has to outlive it.
+        for number in [SIGTERM, SIGINT, SIGHUP] { signal(number, SIG_IGN) }
+        waitForExit(of: glint)
+        giveKeysBack(keyMap: .system)
+        return true
+    }
+
+    static func waitForExit(of pid: pid_t) {
+        let queue = kqueue()
+        guard queue >= 0 else { return }
+        defer { close(queue) }
+        var change = kevent(ident: UInt(pid), filter: Int16(EVFILT_PROC), flags: UInt16(EV_ADD | EV_ONESHOT),
+                            fflags: NOTE_EXIT, data: 0, udata: nil)
+        guard kevent(queue, &change, 1, nil, 0, nil) == 0 else { return } // already gone
+        var event = kevent()
+        while kevent(queue, nil, 0, &event, 1, nil) < 0 && errno == EINTR {}
+    }
+
+    /// Checks its work: a map that stays behind means dead keys.
+    static func giveKeysBack(keyMap: KeyShortcuts.KeyMap, attempts: Int = 5, pause: () -> Void = { usleep(200_000) }) {
+        for _ in 0..<attempts {
+            KeyShortcuts(keyMap: keyMap, hotKeys: .init(register: { _ in false }, unregister: { _ in }), wanted: { [] }).stop()
+            if KeyShortcuts.allMappings.isDisjoint(with: keyMap.read()) { return }
+            pause()
+        }
+    }
 }
 
 // MARK: - The real shortcuts

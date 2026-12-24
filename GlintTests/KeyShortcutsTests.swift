@@ -131,6 +131,29 @@ final class KeyShortcutsTests: XCTestCase {
         XCTAssertEqual(keyboard.writes, 3)
     }
 
+    // MARK: - After Glint dies
+
+    func testTheGuardTakesOutOnlyGlintsEntriesAndRetriesUntilTheyAreGone() {
+        var map = [foreign] + KeyShortcuts.allMappings
+        var writes = 0
+        let stubborn = KeyShortcuts.KeyMap(read: { map }, write: { writes += 1; if writes == 3 { map = $0 } }, keyboards: { [1] })
+        KeyMapGuard.giveKeysBack(keyMap: stubborn, pause: {})
+        XCTAssertEqual(map, [foreign])
+        XCTAssertEqual(writes, 3)
+    }
+
+    func testTheGuardWaitsForTheProcessAndOnlyRunsWhenAsked() throws {
+        XCTAssertFalse(KeyMapGuard.runIfRequested(["Glint"]))
+        let sleeper = Process()
+        sleeper.executableURL = URL(fileURLWithPath: "/bin/sleep")
+        sleeper.arguments = ["1"]
+        let started = Date()
+        try sleeper.run()
+        KeyMapGuard.waitForExit(of: sleeper.processIdentifier)
+        XCTAssertGreaterThan(Date().timeIntervalSince(started), 0.8)
+        KeyMapGuard.waitForExit(of: sleeper.processIdentifier) // already gone: returns at once
+    }
+
     // MARK: - The real shortcuts' press handling
 
     @MainActor
