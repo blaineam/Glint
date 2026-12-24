@@ -50,12 +50,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // GlintUITests: no event tap; Accessibility state and alert are stubbed.
             UITestMode.applicationDidFinishLaunching(self) { [weak self] in self?.promptAccessibility() }
         } else {
-            startInterceptingMediaKeys()
             followKeyPreferences()
+            startInterceptingMediaKeys()
         }
         #else
-        startInterceptingMediaKeys()
         followKeyPreferences()
+        startInterceptingMediaKeys()
         #endif
 
         // Listen for preference changes to show/hide menu bar icon
@@ -172,8 +172,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if alert.runModal() == .alertFirstButtonReturn {
             let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!
             #if DEBUG
+            if !UITestMode.isActive { MediaKeyInterceptor.shared.requestControl() }
             UITestMode.open(url)
             #else
+            MediaKeyInterceptor.shared.requestControl() // macOS only lists Glint once it asks
             NSWorkspace.shared.open(url)
             #endif
         }

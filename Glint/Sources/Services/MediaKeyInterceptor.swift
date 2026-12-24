@@ -26,12 +26,18 @@ final class MediaKeyInterceptor: ObservableObject, @unchecked Sendable {
 
     /// Creates the session event tap for `mask`, passing `userInfo` to the C callback.
     typealias TapFactory = (_ mask: CGEventMask, _ options: CGEventTapOptions, _ userInfo: UnsafeMutableRawPointer) -> CFMachPort?
-    /// Input Monitoring: whether Glint has it, and the system prompt asking for it.
-    struct ListenAccess {
+    /// A macOS permission: whether Glint has it (never prompts), and the request that makes
+    /// macOS ask for it and list Glint.
+    struct KeyAccess {
         var granted: () -> Bool
         var request: () -> Void
-        static var system: ListenAccess {
-            ListenAccess(granted: { CGPreflightListenEventAccess() }, request: { _ = CGRequestListenEventAccess() })
+        /// Input Monitoring, for a tap that only listens.
+        static var listen: KeyAccess {
+            KeyAccess(granted: { CGPreflightListenEventAccess() }, request: { _ = CGRequestListenEventAccess() })
+        }
+        /// Control of the Mac, for a tap that swallows keys.
+        static var control: KeyAccess {
+            KeyAccess(granted: { CGPreflightPostEventAccess() }, request: { _ = CGRequestPostEventAccess() })
         }
     }
     /// Switches a tap on or off.
@@ -43,7 +49,11 @@ final class MediaKeyInterceptor: ObservableObject, @unchecked Sendable {
     private let displayManager: () -> DisplayManager
     private let tapFactory: TapFactory
     private let tapSwitch: TapSwitch
-    private let listenAccess: ListenAccess
+    private let listenAccess: KeyAccess
+    private let controlAccess: KeyAccess
+    /// Looks again for a permission the user is still granting in System Settings.
+    private var accessTimer: Timer?
+    static let accessCheckInterval: TimeInterval = 2
     private let presentOSD: OSDPresenter
 
     /// The app uses `shared`; tests inject a fake tap, preferences, display manager and OSD
@@ -53,7 +63,8 @@ final class MediaKeyInterceptor: ObservableObject, @unchecked Sendable {
         displayManager: @escaping () -> DisplayManager = { DisplayManager.shared },
         tapFactory: @escaping TapFactory = MediaKeyInterceptor.systemTap,
         tapSwitch: @escaping TapSwitch = { CGEvent.tapEnable(tap: $0, enable: $1) },
-        listenAccess: ListenAccess = .system,
+        listenAccess: KeyAccess = .listen,
+        controlAccess: KeyAccess = .control,
         presentOSD: @escaping OSDPresenter = { OSDOverlay.shared.show(icon: $0, value: $1, on: $2) }
     ) {
         self.preferences = preferences
@@ -61,6 +72,7 @@ final class MediaKeyInterceptor: ObservableObject, @unchecked Sendable {
         self.tapFactory = tapFactory
         self.tapSwitch = tapSwitch
         self.listenAccess = listenAccess
+        self.controlAccess = controlAccess
         self.presentOSD = presentOSD
     }
 
@@ -81,18 +93,43 @@ final class MediaKeyInterceptor: ObservableObject, @unchecked Sendable {
     }
 
     /// Installs the tap the preferences call for. Does nothing, and asks macOS for nothing,
-    /// while neither key interception is switched on.
+    /// while neither key interception is switched on. Without the permission the tap needs,
+    /// it waits for it. Creating a swallowing tap without control of the Mac makes macOS warn
+    /// about Glint, so that is only asked for in `requestControl()`, when the user says so.
     func start() {
         guard eventTap == nil, preferences().wantsKeys else { return }
-
-        let listenOnly = preferences().listenOnlyKeys
-        // Without Input Monitoring a listening tap is still created, but never gets an event.
-        if listenOnly && !listenAccess.granted() {
-            listenAccess.request()
-            isActive = false
-            return
+        let access = preferences().listenOnlyKeys ? listenAccess : controlAccess
+        if access.granted() {
+            installTap()
+        } else {
+            if preferences().listenOnlyKeys { listenAccess.request() }
+            waitForAccess()
         }
+    }
 
+    /// The user chose to give Glint control of the Mac: has macOS list Glint for it.
+    func requestControl() {
+        controlAccess.request()
+    }
+
+    private func waitForAccess() {
+        accessTimer?.invalidate()
+        let timer = Timer(timeInterval: Self.accessCheckInterval, repeats: true) { [weak self] _ in self?.checkAccess() }
+        RunLoop.main.add(timer, forMode: .common)
+        accessTimer = timer
+    }
+
+    /// Installs the tap once the permission has arrived, so no relaunch is needed.
+    func checkAccess() {
+        guard accessTimer != nil else { return }
+        guard (preferences().listenOnlyKeys ? listenAccess : controlAccess).granted() else { return }
+        accessTimer?.invalidate()
+        accessTimer = nil
+        if eventTap == nil { installTap() }
+    }
+
+    private func installTap() {
+        let listenOnly = preferences().listenOnlyKeys
         let selfPtr = Unmanaged.passUnretained(self).toOpaque()
         guard let tap = tapFactory(Self.eventMask, listenOnly ? .listenOnly : .defaultTap, selfPtr) else {
             print("[Glint] Failed to create event tap. Grant Glint access in Privacy & Security.")
@@ -115,6 +152,8 @@ final class MediaKeyInterceptor: ObservableObject, @unchecked Sendable {
     }
 
     func stop() {
+        accessTimer?.invalidate()
+        accessTimer = nil
         if let tap = eventTap {
             tapSwitch(tap, false)
             if let source = runLoopSource {

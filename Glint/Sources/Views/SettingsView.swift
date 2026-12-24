@@ -174,8 +174,10 @@ private extension SettingsView {
                 Button("Open Settings") {
                     let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane)")!
                     #if DEBUG
+                    if !UITestMode.isActive && !prefs.listenOnlyKeys { interceptor.requestControl() }
                     UITestMode.open(url)
                     #else
+                    if !prefs.listenOnlyKeys { interceptor.requestControl() }
                     NSWorkspace.shared.open(url)
                     #endif
                 }

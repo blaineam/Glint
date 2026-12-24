@@ -43,7 +43,8 @@ final class MediaKeyInterceptorTests: XCTestCase {
     private func makeInterceptor(
         factory: MediaKeyInterceptor.TapFactory? = nil,
         switchTap: @escaping MediaKeyInterceptor.TapSwitch = { _, _ in },
-        listenAccess: MediaKeyInterceptor.ListenAccess = .init(granted: { true }, request: {})
+        listenAccess: MediaKeyInterceptor.KeyAccess = .init(granted: { true }, request: {}),
+        controlAccess: MediaKeyInterceptor.KeyAccess = .init(granted: { true }, request: {})
     ) -> MediaKeyInterceptor {
         MediaKeyInterceptor(
             preferences: { [unowned self] in prefs },
@@ -55,6 +56,7 @@ final class MediaKeyInterceptorTests: XCTestCase {
             },
             tapSwitch: switchTap,
             listenAccess: listenAccess,
+            controlAccess: controlAccess,
             presentOSD: { [unowned self] icon, value, _ in
                 osd.append((icon, value))
                 osdArrived?.fulfill()
@@ -128,6 +130,46 @@ final class MediaKeyInterceptorTests: XCTestCase {
         XCTAssertFalse(interceptor.isActive)
     }
 
+    /// macOS 27.3 warns about an app as soon as it creates a swallowing tap without control
+    /// of the Mac, so neither may happen before the user asks for it.
+    func testWithoutControlNothingIsCreatedOrAskedUntilTheUserAsks() {
+        var asked = 0
+        var granted = false
+        var created = 0
+        let interceptor = makeInterceptor(
+            factory: { [unowned self] _, _, _ in
+                created += 1
+                let port = makeFakeTapPort()
+                ports.append(port)
+                return port
+            },
+            controlAccess: .init(granted: { granted }, request: { asked += 1 })
+        )
+        interceptor.start()
+        interceptor.checkAccess()
+        XCTAssertEqual(asked, 0)
+        XCTAssertEqual(created, 0)
+        XCTAssertFalse(interceptor.isActive)
+
+        interceptor.requestControl()
+        XCTAssertEqual(asked, 1)
+        granted = true
+        interceptor.checkAccess()
+        XCTAssertTrue(interceptor.isActive, "the keys must work without a relaunch")
+        interceptor.checkAccess()
+        XCTAssertEqual(created, 1)
+    }
+
+    func testStoppingWhileWaitingForAccessStaysStopped() {
+        var granted = false
+        let interceptor = makeInterceptor(controlAccess: .init(granted: { granted }, request: {}))
+        interceptor.start()
+        interceptor.stop()
+        granted = true
+        interceptor.checkAccess()
+        XCTAssertFalse(interceptor.isActive)
+    }
+
     func testCanRestartAfterStop() {
         var created = 0
         let interceptor = makeInterceptor(factory: { [unowned self] _, _, _ in
@@ -182,8 +224,21 @@ final class MediaKeyInterceptorTests: XCTestCase {
             listenAccess: .init(granted: { false }, request: { asked += 1 })
         )
         interceptor.start()
+        interceptor.checkAccess()
         XCTAssertEqual(asked, 1)
         XCTAssertFalse(interceptor.isActive)
+    }
+
+    func testListeningStartsAsSoonAsInputMonitoringIsGranted() {
+        prefs.listenOnlyKeys = true
+        var granted = false
+        let interceptor = makeInterceptor(listenAccess: .init(granted: { granted }, request: {}))
+        interceptor.start()
+        XCTAssertFalse(interceptor.isActive)
+        granted = true
+        interceptor.checkAccess()
+        XCTAssertTrue(interceptor.isActive)
+        XCTAssertTrue(interceptor.isListening)
     }
 
     func testListeningStepsTheMonitorAndLeavesTheKeyToMacOS() throws {
