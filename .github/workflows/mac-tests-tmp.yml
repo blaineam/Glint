@@ -5,55 +5,25 @@ on:
 permissions:
   contents: read
 jobs:
-  test:
-    strategy:
-      fail-fast: false
-      matrix:
-        scheme: [Glint, GlintUITests]
-        os: [macos-26, xcode-27]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with: { persist-credentials: false }
-      - run: brew install xcodegen && xcodegen generate
-      - name: test
-        run: |
-          set -o pipefail
-          EXTRA=""; [ "${{ matrix.scheme }}" = GlintUITests ] && EXTRA="-only-testing:GlintUITests/SettingsUITests -only-testing:GlintUITests/AccessibilityAlertUITests -only-testing:GlintUITests/MediaKeyUITests"
-          xcodebuild test -scheme ${{ matrix.scheme }} -destination 'platform=macOS,arch=arm64' $EXTRA 2>&1 | grep -E "error:|warning: .*Glint/|Test (Case|Suite).*(failed|passed)|Executed|TEST|XCTAssert" | tail -150
-  real-app:
+  map:
     strategy:
       fail-fast: false
       matrix:
         os: [macos-26, xcode-27]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
       - run: |
-          sw_vers; brew install xcodegen >/dev/null && xcodegen generate
-          set -o pipefail; xcodebuild build -scheme Glint -configuration Release -destination 'platform=macOS,arch=arm64' -derivedDataPath dd CODE_SIGN_IDENTITY=- 2>&1 | grep -E "error:|warning: .*Glint/|BUILD" | tail -40
-          mkdir -p b; for f in fkey taps; do swiftc -o b/$f Scripts/probe/$f.swift; done
-      - name: keys with no permission
-        run: |
-          DB="/Library/Application Support/com.apple.TCC/TCC.db"
-          rows() { echo "permission rows: [$(sudo sqlite3 "$DB" "select service,auth_value from access where client like '%Glint%'"; sqlite3 "$HOME$DB" "select service,auth_value from access where client like '%Glint%'" 2>/dev/null)]"; }
-          map() { hidutil property --get UserKeyMapping | tr -d ' \n' | grep -o 'HIDKeyboardModifierMappingSrc' | wc -l | xargs echo "keys mapped (codes):"; }
-          vol() { osascript -e 'output volume of (get volume settings)'; }
-          D=com.blainemiller.Glint; defaults write $D keyMethod shortcuts; defaults write $D alwaysInterceptVolume -bool true; defaults write $D alwaysInterceptBrightness -bool true
-          APP=$(ls -d dd/Build/Products/Release/Glint.app); osascript -e 'set volume output volume 50'
-          echo "== before"; map; rows
-          open "$APP"; sleep 6; echo "== running"; map; hidutil property --get UserKeyMapping; b/taps | grep Glint || echo "no event tap"; rows
-          echo "volume $(vol)"; b/fkey 90; b/fkey 90; sleep 1; echo "after 2x F20 (up): $(vol)"; b/fkey 80; sleep 1; echo "after F19 (down): $(vol)"; b/fkey 79; sleep 1; osascript -e 'get volume settings'
-          pkill -x Glint; sleep 2; echo "== after kill"; map; pgrep -x Glint || echo "quit"
-          open "$APP"; sleep 5; pkill -9 -x Glint; sleep 1; echo "== after force quit"; map
-          open "$APP"; sleep 5; osascript -e 'tell application "Glint" to quit' || pkill -x Glint; sleep 2; echo "== reopened and quit"; map; rows
-          log show --last 3m --style compact --predicate 'process == "Glint" AND (eventMessage CONTAINS[c] "hid" OR eventMessage CONTAINS "[Glint]")' | tail -8
+          clang -fobjc-arc -framework Foundation -framework IOKit Scripts/probe/map.m -o map && ./map
+          git show ${{ github.sha }}:Scripts/probe/taps.swift > /dev/null; mkdir -p b; swiftc -o b/taps Scripts/probe/taps.swift; swiftc -o b/fkey Scripts/probe/fkey.swift
+          brew install xcodegen >/dev/null && xcodegen generate
+          xcodebuild build -scheme Glint -configuration Release -destination 'platform=macOS,arch=arm64' -derivedDataPath dd CODE_SIGN_IDENTITY=- 2>&1 | grep -E "error:|BUILD" | tail
       - name: Input Monitoring granted while Glint runs
         run: |
           DB="/Library/Application Support/com.apple.TCC/TCC.db"; D=com.blainemiller.Glint; APP=dd/Build/Products/Release/Glint.app
-          defaults write $D keyMethod listen; open "$APP"; sleep 6; b/taps | grep Glint || echo "no tap yet"
-          sudo sqlite3 "$DB" "INSERT OR REPLACE INTO access (service,client,client_type,auth_value,auth_reason,auth_version,flags) VALUES ('kTCCServiceListenEvent','$D',0,2,4,1,0);"; sudo pkill -9 tccd; sleep 7
-          echo "after the grant:"; b/taps | grep Glint || echo "STILL NO TAP"; pkill -x Glint
+          rows() { sudo sqlite3 "$DB" "select service,auth_value from access where client like '%Glint%'"; }
+          defaults write $D keyMethod listen; open "$APP"; sleep 6; b/taps | grep Glint || echo "no tap yet"; rows
+          sudo sqlite3 "$DB" "INSERT OR REPLACE INTO access (service,client,client_type,auth_value,auth_reason,auth_version,flags) VALUES ('kTCCServiceListenEvent','$D',0,2,4,1,0);"; sudo pkill -9 tccd
+          for i in 1 2 3 4 5 6; do sleep 5; b/taps | grep Glint && break || echo "$((i*5)) s: no tap"; done; rows; pkill -x Glint; sleep 1; open "$APP"; sleep 5; echo "relaunched:"; b/taps | grep Glint || echo none; pkill -x Glint
