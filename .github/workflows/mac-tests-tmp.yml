@@ -22,3 +22,35 @@ jobs:
           set -o pipefail
           EXTRA=""; [ "${{ matrix.scheme }}" = GlintUITests ] && EXTRA="-only-testing:GlintUITests/SettingsUITests -only-testing:GlintUITests/AccessibilityAlertUITests -only-testing:GlintUITests/MediaKeyUITests"
           xcodebuild test -scheme ${{ matrix.scheme }} -destination 'platform=macOS,arch=arm64' $EXTRA 2>&1 | grep -E "error:|warning: .*Glint/|Test (Case|Suite).*(failed|passed)|Executed|TEST|XCTAssert" | tail -150
+  real-app:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, xcode-27]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - run: |
+          sw_vers; brew install xcodegen >/dev/null && xcodegen generate
+          set -o pipefail; xcodebuild build -scheme Glint -configuration Release -destination 'platform=macOS,arch=arm64' -derivedDataPath dd CODE_SIGN_IDENTITY=- 2>&1 | grep -E "error:|warning: .*Glint/|BUILD" | tail -40
+          mkdir -p b; for f in fkey taps; do swiftc -o b/$f Scripts/probe/$f.swift; done
+      - name: keys with no permission
+        run: |
+          DB="/Library/Application Support/com.apple.TCC/TCC.db"
+          rows() { echo "permission rows: [$(sudo sqlite3 "$DB" "select service,auth_value from access where client like '%Glint%'"; sqlite3 "$HOME$DB" "select service,auth_value from access where client like '%Glint%'" 2>/dev/null)]"; }
+          map() { hidutil property --get UserKeyMapping | tr -d ' \n' | grep -o 'HIDKeyboardModifierMappingSrc' | wc -l | xargs echo "keys mapped (codes):"; }
+          vol() { osascript -e 'output volume of (get volume settings)'; }
+          D=com.blainemiller.Glint; defaults write $D keyMethod shortcuts; defaults write $D alwaysInterceptVolume -bool true; defaults write $D alwaysInterceptBrightness -bool true
+          APP=$(ls -d dd/Build/Products/Release/Glint.app); osascript -e 'set volume output volume 50'
+          echo "== before"; map; rows
+          open "$APP"; sleep 6; echo "== running"; map; hidutil property --get UserKeyMapping; b/taps | grep Glint || echo "no event tap"; rows
+          echo "volume $(vol)"; b/fkey 90; b/fkey 90; sleep 1; echo "after 2x F20 (up): $(vol)"; b/fkey 80; sleep 1; echo "after F19 (down): $(vol)"; b/fkey 79; sleep 1; osascript -e 'get volume settings'
+          pkill -x Glint; sleep 2; echo "== after kill"; map; pgrep -x Glint || echo "quit"
+          open "$APP"; sleep 5; pkill -9 -x Glint; sleep 1; echo "== after force quit"; map
+          open "$APP"; sleep 5; osascript -e 'tell application "Glint" to quit' || pkill -x Glint; sleep 2; echo "== reopened and quit"; map; rows
+          log show --last 3m --style compact --predicate 'process == "Glint" AND (eventMessage CONTAINS[c] "hid" OR eventMessage CONTAINS "[Glint]")' | tail -8
+      - uses: actions/upload-artifact@v4
+        if: matrix.os == 'xcode-27'
+        with: { name: Glint-test, path: dd/Build/Products/Release/Glint.app, retention-days: 3 }
