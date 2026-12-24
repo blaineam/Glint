@@ -32,26 +32,25 @@ final class SettingsViewTests: XCTestCase {
         let host = host()
         XCTAssertGreaterThan(host.hostingView.fittingSize.height, 200)
         // Every toggle row is present with the defaults: intercept brightness (+ always),
-        // intercept volume (+ always, write-only), only listen, sync, launch at login, hide icon, debug log.
-        XCTAssertEqual(host.switchCount, 10)
+        // intercept volume (+ always, write-only), sync, launch at login, hide icon, debug log.
+        XCTAssertEqual(host.switchCount, 9)
     }
 
     func testSubOptionsAppearAndDisappearWithTheirParentToggles() {
         let host = host()
-        XCTAssertEqual(host.switchCount, 10)
+        XCTAssertEqual(host.switchCount, 9)
 
-        // Turning both intercept toggles off hides their "always" / "write-only" sub-options
-        // and "only listen", which has nothing left to listen for.
+        // Turning both intercept toggles off hides their "always" / "write-only" sub-options.
         prefs.interceptBrightness = false
         host.render()
-        XCTAssertEqual(host.switchCount, 9)
+        XCTAssertEqual(host.switchCount, 8)
         prefs.interceptVolume = false
         host.render()
         XCTAssertEqual(host.switchCount, 6)
 
         prefs.interceptVolume = true
         host.render()
-        XCTAssertEqual(host.switchCount, 9, "volume back on restores its two sub-options; brightness stays off")
+        XCTAssertEqual(host.switchCount, 8, "volume back on restores its two sub-options; brightness stays off")
     }
 
     func testAccessibilityStateAndDebugLoggingRerenderWithoutTheSwitches() {
@@ -60,7 +59,7 @@ final class SettingsViewTests: XCTestCase {
         interceptor.isActive = true
         prefs.debugLogging = true       // reveals the "Show Log File" button, not another switch
         host.render()
-        XCTAssertEqual(host.switchCount, 10)
+        XCTAssertEqual(host.switchCount, 9)
     }
 
     func testTogglingPreferencesFromTheFormModelReachesTheLoginItemSeam() {

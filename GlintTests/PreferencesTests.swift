@@ -33,6 +33,28 @@ final class PreferencesTests: XCTestCase {
         XCTAssertEqual(prefs.volumeStep, Preferences.defaultStep)
     }
 
+    func testMacOS273StartsWithoutAnyPermission() {
+        func method(_ major: Int, _ minor: Int, listenOnly: Bool = false) -> KeyMethod {
+            Preferences.defaultKeyMethod(
+                macOS: .init(majorVersion: major, minorVersion: minor, patchVersion: 0), listenOnly: listenOnly
+            )
+        }
+        XCTAssertEqual(method(27, 3), .shortcuts)
+        XCTAssertEqual(method(28, 0), .shortcuts)
+        XCTAssertEqual(method(27, 3, listenOnly: true), .shortcuts)
+        XCTAssertEqual(method(27, 2), .control)
+        XCTAssertEqual(method(26, 5), .control)
+        XCTAssertEqual(method(26, 5, listenOnly: true), .listen)
+    }
+
+    func testAPickedKeyMethodSticksOnEveryMacOS() {
+        let (prefs, defaults) = makePreferences(macOS: 27)
+        XCTAssertEqual(prefs.keyMethod, .shortcuts)
+        prefs.keyMethod = .control
+        let version = OperatingSystemVersion(majorVersion: 27, minorVersion: 3, patchVersion: 0)
+        XCTAssertEqual(Preferences(defaults: defaults, loginItem: { _ in }, macOS: version).keyMethod, .control)
+    }
+
     // MARK: Persistence
 
     func testEveryPreferencePersistsToItsKeyAndReloads() {

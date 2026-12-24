@@ -10,6 +10,7 @@ extension XCTestCase {
     /// or write the real com.blainemiller.Glint domain and never touch SMAppService. The
     /// suite is deleted when the test finishes.
     func makePreferences(
+        macOS: Int = 26,
         configure: (UserDefaults) -> Void = { _ in },
         loginItem: @escaping (Bool) -> Void = { _ in }
     ) -> (Preferences, UserDefaults) {
@@ -19,7 +20,8 @@ extension XCTestCase {
             UserDefaults.standard.removePersistentDomain(forName: suite)
         }
         configure(defaults)
-        return (Preferences(defaults: defaults, loginItem: loginItem), defaults)
+        let version = OperatingSystemVersion(majorVersion: macOS, minorVersion: 3, patchVersion: 0)
+        return (Preferences(defaults: defaults, loginItem: loginItem, macOS: version), defaults)
     }
 }
 

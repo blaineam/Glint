@@ -18,6 +18,7 @@ final class MediaKeyInterceptorTests: XCTestCase {
     private var osd: [(icon: String, value: Int)] = []
     private var osdArrived: XCTestExpectation?
     private var ports: [CFMachPort] = []
+    private var keyboard: FakeKeyboard!
 
     override func setUp() async throws {
         try await super.setUp()
@@ -27,6 +28,7 @@ final class MediaKeyInterceptorTests: XCTestCase {
         (prefs, _) = makePreferences()
         prefs.syncWithBuiltIn = false
         osd = []
+        keyboard = FakeKeyboard()
         env.addExternal(10, name: "LG HDR 4K")
         env.cursor = 10
         transport.set(.brightness, current: 50, max: 100, on: 10)
@@ -57,6 +59,7 @@ final class MediaKeyInterceptorTests: XCTestCase {
             tapSwitch: switchTap,
             listenAccess: listenAccess,
             controlAccess: controlAccess,
+            shortcutFactory: { [unowned self] in keyboard.shortcuts(wanted: $0) },
             presentOSD: { [unowned self] icon, value, _ in
                 osd.append((icon, value))
                 osdArrived?.fulfill()
@@ -188,7 +191,7 @@ final class MediaKeyInterceptorTests: XCTestCase {
     func testNoKeyFeatureMeansNoTapAndNoRequest() {
         prefs.interceptBrightness = false
         prefs.interceptVolume = false
-        prefs.listenOnlyKeys = true
+        prefs.keyMethod = .listen
         var asked = 0
         let interceptor = makeInterceptor(
             factory: { _, _, _ in XCTFail("no tap may be created"); return nil },
@@ -199,10 +202,70 @@ final class MediaKeyInterceptorTests: XCTestCase {
         XCTAssertEqual(asked, 0)
     }
 
+    // MARK: - Shortcuts
+
+    func testShortcutsNeedNoTapAndNoPermission() {
+        prefs.keyMethod = .shortcuts
+        manager.refresh()
+        let interceptor = makeInterceptor(
+            factory: { _, _, _ in XCTFail("no tap: macOS 27.3 warns about it"); return nil },
+            listenAccess: .init(granted: { XCTFail("not needed"); return false }, request: { XCTFail("not needed") }),
+            controlAccess: .init(granted: { XCTFail("not needed"); return false }, request: { XCTFail("not needed") })
+        )
+        interceptor.start()
+        XCTAssertTrue(interceptor.isActive)
+        XCTAssertEqual(keyboard.mappedKeys.count, 5)
+
+        osdArrived = expectation(description: "OSD shown")
+        interceptor.handleShortcut(Int(NX_KEYTYPE_BRIGHTNESS_UP))
+        wait(for: [osdArrived!], timeout: 5)
+        XCTAssertEqual(transport.writtenValues(.brightness, on: 10), [56])
+
+        interceptor.stop()
+        XCTAssertFalse(interceptor.isActive)
+        XCTAssertTrue(keyboard.map.isEmpty)
+    }
+
+    func testShortcutsTakeOnlyTheKeysAMonitorCanUse() {
+        prefs.keyMethod = .shortcuts
+        prefs.interceptVolume = false
+        manager.refresh()
+        let interceptor = makeInterceptor()
+        interceptor.start()
+        XCTAssertEqual(keyboard.mappedKeys, Set(KeyShortcuts.brightnessKeys.map(\.mediaKey)))
+        env.externals = []
+        manager.refresh()
+        interceptor.refreshShortcuts()
+        XCTAssertTrue(keyboard.map.isEmpty, "with no monitor the keys belong to macOS")
+        XCTAssertTrue(interceptor.isActive)
+    }
+
+    func testOverlappingAbsencesAllEndBeforeTheKeysAreTakenAgain() {
+        prefs.keyMethod = .shortcuts
+        manager.refresh()
+        let interceptor = makeInterceptor()
+        interceptor.start()
+        interceptor.setAway(true, because: "screen saver")
+        interceptor.setAway(true, because: "locked")
+        interceptor.setAway(false, because: "screen saver")
+        XCTAssertTrue(keyboard.map.isEmpty)
+        interceptor.setAway(false, because: "locked")
+        XCTAssertEqual(keyboard.mappedKeys.count, 5)
+    }
+
+    func testLeavingShortcutsClearsTheirMap() {
+        keyboard.map = Array(KeyShortcuts.allMappings)
+        prefs.keyMethod = .control
+        let interceptor = makeInterceptor()
+        interceptor.start()
+        XCTAssertTrue(keyboard.map.isEmpty)
+        XCTAssertTrue(interceptor.isActive)
+    }
+
     // MARK: - Listen only
 
     private func makeListening() -> MediaKeyInterceptor {
-        prefs.listenOnlyKeys = true
+        prefs.keyMethod = .listen
         let interceptor = makeInterceptor(factory: { [unowned self] mask, options, _ in
             XCTAssertEqual(options, .listenOnly, "a filtering tap would need control of the Mac")
             XCTAssertEqual(mask, 1 << 14)
@@ -217,7 +280,7 @@ final class MediaKeyInterceptorTests: XCTestCase {
     }
 
     func testListenOnlyAsksForInputMonitoringAndWaits() {
-        prefs.listenOnlyKeys = true
+        prefs.keyMethod = .listen
         var asked = 0
         let interceptor = makeInterceptor(
             factory: { _, _, _ in XCTFail("no tap before Input Monitoring is granted"); return nil },
@@ -230,7 +293,7 @@ final class MediaKeyInterceptorTests: XCTestCase {
     }
 
     func testListeningStartsAsSoonAsInputMonitoringIsGranted() {
-        prefs.listenOnlyKeys = true
+        prefs.keyMethod = .listen
         var granted = false
         let interceptor = makeInterceptor(listenAccess: .init(granted: { granted }, request: {}))
         interceptor.start()

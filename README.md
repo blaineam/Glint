@@ -137,7 +137,7 @@ Glint is free — no ads, no tracking, no subscription. If it earns a place on y
 ## 🛠️ Setup
 
 1. **Open Glint** — it appears in your menu bar as a ☀️ icon
-2. **Grant Accessibility access** when prompted (System Settings → Privacy & Security → Accessibility)
+2. **Grant Accessibility access** when prompted (System Settings → Privacy & Security → Accessibility). macOS 27.3 and later don't need this or the next step
 3. **Quit and relaunch Glint** after enabling Accessibility access
 4. **Press your brightness/volume keys** — they now control your external display!
 
@@ -260,7 +260,7 @@ Yes to all three. DDC/CI works over HDMI, DisplayPort, and USB-C/Thunderbolt —
 
 To intercept media key events (brightness, volume) before macOS processes them, Glint uses a `CGEventTap`, which requires Accessibility permission. Without it, Glint can't detect key presses. The tap only receives brightness, volume and media keys, never what you type.
 
-macOS 27.3 and later file this under **System & App Protection Override** and warn that the app can control your entire Mac. If you'd rather not grant that, turn on **Only listen to keys** in Settings: Glint then needs Input Monitoring instead, and macOS reacts to the keys as well (its own indicator appears, and the Mac's own screen and speakers change in macOS's own steps).
+On macOS 27.3 and later Glint needs no permission at all. That version files Accessibility under **System & App Protection Override** and warns that the app can control your entire Mac, so Glint uses shortcuts instead: while a monitor it controls is connected, macOS turns the brightness and volume keys into F16–F20, and Glint listens for those as ordinary global shortcuts. The keys return to macOS when Glint quits, on the lock screen, and when the monitor is unplugged. If Glint is force-quit, open it again to get them back. You can pick this, Input Monitoring or Accessibility on any macOS version in Settings → *Read the keys with*.
 </details>
 
 <details>
