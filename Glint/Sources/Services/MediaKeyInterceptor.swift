@@ -40,7 +40,21 @@ final class MediaKeyInterceptor: ObservableObject, @unchecked Sendable {
         var request: () -> Void
         /// Input Monitoring, for a tap that only listens.
         static var listen: KeyAccess {
-            KeyAccess(granted: { CGPreflightListenEventAccess() }, request: { _ = CGRequestListenEventAccess() })
+            KeyAccess(
+                granted: { CGPreflightListenEventAccess() || listeningWorks() },
+                request: { _ = CGRequestListenEventAccess() }
+            )
+        }
+        /// The preflight keeps its first answer until a relaunch. A new listening tap knows
+        /// better: without the permission macOS creates it switched off.
+        private static func listeningWorks() -> Bool {
+            guard let tap = CGEvent.tapCreate(
+                tap: .cgSessionEventTap, place: .tailAppendEventTap, options: .listenOnly,
+                eventsOfInterest: MediaKeyInterceptor.eventMask, callback: { _, _, event, _ in Unmanaged.passUnretained(event) }, userInfo: nil
+            ) else { return false }
+            defer { CFMachPortInvalidate(tap) }
+            CGEvent.tapEnable(tap: tap, enable: true)
+            return CGEvent.tapIsEnabled(tap: tap)
         }
         /// Control of the Mac, for a tap that swallows keys.
         static var control: KeyAccess {
