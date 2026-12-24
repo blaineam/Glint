@@ -48,7 +48,7 @@
   "the-real-backlight-not.41d1a9": "The real backlight, not a filter",
   "the-screen-under-your.567e02": "The screen under your cursor",
   "tiny-invisible-and-nothing.fe2e99": "Tiny, invisible, and nothing to hide",
-  "to-intercept-media-key.1af391": "To intercept media key events before macOS processes them, Glint uses a CGEventTap, which requires Accessibility permission. Without it, Glint can't detect brightness/volume key presses. This is a standard macOS security requirement for any app that reads keyboard input. After enabling access, you'll need to quit and relaunch Glint for it to take effect.",
+  "to-intercept-media-key.1af391": "To intercept media key events before macOS processes them, Glint uses a CGEventTap, which requires Accessibility permission. Without it, Glint can't detect brightness/volume key presses. This is a standard macOS security requirement for any app that reads keyboard input. After enabling access, you'll need to quit and relaunch Glint for it to take effect. This applies up to macOS 27.2. On macOS 27.3 and later, Glint uses keyboard shortcuts instead and needs no permission.",
   "two-screens.92d3f3": "Two screens",
   "volume-where-the-sound.2ba91c": "Volume where the sound is",
   "what-do-i-need.c6c81a": "What do I need to run it?",

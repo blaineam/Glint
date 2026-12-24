@@ -29,7 +29,7 @@
   "possibly-if-two-apps.434ac2": "有可能 —— 如果两个应用都拦截同样的媒体按键，就可能相互干扰。建议同一时间只使用一款 DDC 控制工具。",
   "source-on-github.c60f2f": "GitHub 上的源代码",
   "talking-to-a-monitor.1f2d61": "通过 DDC 与显示器通信需要硬件访问权限，而 App Store 沙盒会阻止这种访问，所以 Glint 以直接下载的方式发布。每个版本都经过 Apple 公证，源代码也公开可读。",
-  "to-intercept-media-key.1af391": "为了在 macOS 处理媒体按键事件之前将其拦截，Glint 使用了 CGEventTap，这需要「辅助功能」权限。没有该权限，Glint 就无法检测到亮度/音量键的按下。任何需要读取键盘输入的应用都要满足这项 macOS 标准安全要求。授权之后，需要退出并重新启动 Glint 才会生效。",
+  "to-intercept-media-key.1af391": "为了在 macOS 处理媒体按键事件之前将其拦截，Glint 使用了 CGEventTap，这需要「辅助功能」权限。没有该权限，Glint 就无法检测到亮度/音量键的按下。任何需要读取键盘输入的应用都要满足这项 macOS 标准安全要求。授权之后，需要退出并重新启动 Glint 才会生效。以上适用于 macOS 27.2 及更早版本。在 macOS 27.3 及更高版本上，Glint 改用键盘快捷键，无需任何权限。",
   "what-do-i-need.c6c81a": "运行它需要什么？",
   "what-s-the-cpu.d7aa87": "CPU 和内存占用如何？",
   "why-does-glint-need.8e8c95": "Glint 为什么需要“辅助功能”权限？",

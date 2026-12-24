@@ -48,7 +48,7 @@
   "the-real-backlight-not.41d1a9": "O backlight de verdade, não um filtro",
   "the-screen-under-your.567e02": "A tela sob o seu cursor",
   "tiny-invisible-and-nothing.fe2e99": "Minúsculo, invisível e sem nada a esconder",
-  "to-intercept-media-key.1af391": "Para interceptar os eventos das teclas de mídia antes que o macOS os processe, o Glint usa um CGEventTap, que exige permissão de Acessibilidade. Sem ela, o Glint não consegue detectar o pressionamento das teclas de brilho e volume. Esse é um requisito de segurança padrão do macOS para qualquer app que leia a entrada do teclado. Depois de conceder o acesso, você precisará encerrar e reabrir o Glint para que a mudança tenha efeito.",
+  "to-intercept-media-key.1af391": "Para interceptar os eventos das teclas de mídia antes que o macOS os processe, o Glint usa um CGEventTap, que exige permissão de Acessibilidade. Sem ela, o Glint não consegue detectar o pressionamento das teclas de brilho e volume. Esse é um requisito de segurança padrão do macOS para qualquer app que leia a entrada do teclado. Depois de conceder o acesso, você precisará encerrar e reabrir o Glint para que a mudança tenha efeito. Isso vale até o macOS 27.2. A partir do macOS 27.3, o Glint usa atalhos de teclado e não precisa de nenhuma permissão.",
   "two-screens.92d3f3": "Duas telas",
   "volume-where-the-sound.2ba91c": "O volume onde o som está",
   "what-do-i-need.c6c81a": "Do que preciso para usar?",

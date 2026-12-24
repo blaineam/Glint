@@ -48,7 +48,7 @@
   "the-real-backlight-not.41d1a9": "필터가 아닌 진짜 백라이트",
   "the-screen-under-your.567e02": "커서 아래의 그 화면",
   "tiny-invisible-and-nothing.fe2e99": "작고, 보이지 않고, 숨길 것도 없습니다",
-  "to-intercept-media-key.1af391": "macOS가 미디어 키 이벤트를 처리하기 전에 가로채기 위해 Glint는 CGEventTap을 사용하며, 여기에는 손쉬운 사용 권한이 필요합니다. 이 권한이 없으면 Glint는 밝기/볼륨 키 입력을 감지할 수 없습니다. 이는 키보드 입력을 읽는 모든 앱에 적용되는 표준 macOS 보안 요구 사항입니다. 권한을 허용한 뒤에는 Glint를 종료했다가 다시 실행해야 적용됩니다.",
+  "to-intercept-media-key.1af391": "macOS가 미디어 키 이벤트를 처리하기 전에 가로채기 위해 Glint는 CGEventTap을 사용하며, 여기에는 손쉬운 사용 권한이 필요합니다. 이 권한이 없으면 Glint는 밝기/볼륨 키 입력을 감지할 수 없습니다. 이는 키보드 입력을 읽는 모든 앱에 적용되는 표준 macOS 보안 요구 사항입니다. 권한을 허용한 뒤에는 Glint를 종료했다가 다시 실행해야 적용됩니다. 이는 macOS 27.2까지 해당합니다. macOS 27.3 이상에서는 Glint가 대신 키보드 단축키를 사용하므로 권한이 필요하지 않습니다.",
   "two-screens.92d3f3": "두 개의 화면",
   "volume-where-the-sound.2ba91c": "소리가 나는 곳의 볼륨",
   "what-do-i-need.c6c81a": "무엇이 필요한가요?",

@@ -29,7 +29,7 @@
   "possibly-if-two-apps.434ac2": "그럴 수 있습니다 — 두 앱이 같은 미디어 키를 가로채면 서로 간섭할 수 있습니다. DDC 컨트롤러는 한 번에 하나만 사용하시기를 권장합니다.",
   "source-on-github.c60f2f": "GitHub에서 소스 보기",
   "talking-to-a-monitor.1f2d61": "DDC로 모니터와 통신하려면 App Store 샌드박스가 막는 하드웨어 접근이 필요합니다. 그래서 Glint는 직접 다운로드로 배포됩니다. 모든 릴리스는 Apple의 공증을 받았고, 소스 코드도 공개되어 있습니다.",
-  "to-intercept-media-key.1af391": "macOS가 미디어 키 이벤트를 처리하기 전에 가로채기 위해 Glint는 CGEventTap을 사용하며, 여기에는 손쉬운 사용 권한이 필요합니다. 이 권한이 없으면 Glint는 밝기/볼륨 키 입력을 감지할 수 없습니다. 이는 키보드 입력을 읽는 모든 앱에 적용되는 표준 macOS 보안 요구 사항입니다. 권한을 허용한 뒤에는 Glint를 종료했다가 다시 실행해야 적용됩니다.",
+  "to-intercept-media-key.1af391": "macOS가 미디어 키 이벤트를 처리하기 전에 가로채기 위해 Glint는 CGEventTap을 사용하며, 여기에는 손쉬운 사용 권한이 필요합니다. 이 권한이 없으면 Glint는 밝기/볼륨 키 입력을 감지할 수 없습니다. 이는 키보드 입력을 읽는 모든 앱에 적용되는 표준 macOS 보안 요구 사항입니다. 권한을 허용한 뒤에는 Glint를 종료했다가 다시 실행해야 적용됩니다. 이는 macOS 27.2까지 해당합니다. macOS 27.3 이상에서는 Glint가 대신 키보드 단축키를 사용하므로 권한이 필요하지 않습니다.",
   "what-do-i-need.c6c81a": "무엇이 필요한가요?",
   "what-s-the-cpu.d7aa87": "CPU/메모리 사용량은 어느 정도인가요?",
   "why-does-glint-need.8e8c95": "Glint에 손쉬운 사용 권한이 필요한 이유는 무엇인가요?",

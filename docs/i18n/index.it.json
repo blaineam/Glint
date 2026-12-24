@@ -48,7 +48,7 @@
   "the-real-backlight-not.41d1a9": "La vera retroilluminazione, non un filtro",
   "the-screen-under-your.567e02": "Lo schermo sotto il cursore",
   "tiny-invisible-and-nothing.fe2e99": "Minuscolo, invisibile e senza niente da nascondere",
-  "to-intercept-media-key.1af391": "Per intercettare gli eventi dei tasti multimediali prima che macOS li elabori, Glint usa un CGEventTap, che richiede l'autorizzazione di Accessibilità. Senza di essa, Glint non può rilevare la pressione dei tasti di luminosità e volume. È un requisito di sicurezza standard di macOS per qualsiasi app che legge l'input da tastiera. Dopo aver concesso l'accesso, dovrai chiudere e riavviare Glint per rendere effettiva la modifica.",
+  "to-intercept-media-key.1af391": "Per intercettare gli eventi dei tasti multimediali prima che macOS li elabori, Glint usa un CGEventTap, che richiede l'autorizzazione di Accessibilità. Senza di essa, Glint non può rilevare la pressione dei tasti di luminosità e volume. È un requisito di sicurezza standard di macOS per qualsiasi app che legge l'input da tastiera. Dopo aver concesso l'accesso, dovrai chiudere e riavviare Glint per rendere effettiva la modifica. Questo vale fino a macOS 27.2. Da macOS 27.3 in poi, Glint usa scorciatoie da tastiera e non richiede alcuna autorizzazione.",
   "two-screens.92d3f3": "Due schermi",
   "volume-where-the-sound.2ba91c": "Il volume dove c’è il suono",
   "what-do-i-need.c6c81a": "Cosa mi serve per usarlo?",

@@ -29,7 +29,7 @@
   "possibly-if-two-apps.434ac2": "Es posible: si dos apps interceptan las mismas teclas multimedia, pueden interferir entre sí. Recomendamos usar un solo controlador DDC a la vez.",
   "source-on-github.c60f2f": "Código fuente en GitHub",
   "talking-to-a-monitor.1f2d61": "Hablar con un monitor por DDC requiere un acceso al hardware que el sandbox del App Store bloquea, así que Glint se distribuye como descarga directa. Cada versión está notarizada por Apple y el código fuente está abierto.",
-  "to-intercept-media-key.1af391": "Para interceptar los eventos de las teclas multimedia antes de que macOS los procese, Glint usa un CGEventTap, que requiere el permiso de Accesibilidad. Sin él, Glint no puede detectar las pulsaciones de las teclas de brillo y volumen. Es un requisito de seguridad estándar de macOS para cualquier app que lea la entrada del teclado. Tras conceder el acceso, tendrás que cerrar y volver a abrir Glint para que surta efecto.",
+  "to-intercept-media-key.1af391": "Para interceptar los eventos de las teclas multimedia antes de que macOS los procese, Glint usa un CGEventTap, que requiere el permiso de Accesibilidad. Sin él, Glint no puede detectar las pulsaciones de las teclas de brillo y volumen. Es un requisito de seguridad estándar de macOS para cualquier app que lea la entrada del teclado. Tras conceder el acceso, tendrás que cerrar y volver a abrir Glint para que surta efecto. Esto se aplica hasta macOS 27.2. A partir de macOS 27.3, Glint usa atajos de teclado y no necesita ningún permiso.",
   "what-do-i-need.c6c81a": "¿Qué necesito para usarlo?",
   "what-s-the-cpu.d7aa87": "¿Cuánta CPU y memoria consume?",
   "why-does-glint-need.8e8c95": "¿Por qué Glint necesita acceso a Accesibilidad?",

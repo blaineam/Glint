@@ -29,7 +29,7 @@
   "possibly-if-two-apps.434ac2": "Possibly — if two apps both intercept the same media keys, they may interfere. We recommend using one DDC controller at a time.",
   "source-on-github.c60f2f": "Source on GitHub",
   "talking-to-a-monitor.1f2d61": "Talking to a monitor over DDC needs hardware access the App Store sandbox blocks, so Glint ships as a direct download instead. Every release is notarized by Apple, and the source is open to read.",
-  "to-intercept-media-key.1af391": "To intercept media key events before macOS processes them, Glint uses a CGEventTap, which requires Accessibility permission. Without it, Glint can't detect brightness/volume key presses. This is a standard macOS security requirement for any app that reads keyboard input. After enabling access, you'll need to quit and relaunch Glint for it to take effect.",
+  "to-intercept-media-key.1af391": "To intercept media key events before macOS processes them, Glint uses a CGEventTap, which requires Accessibility permission. Without it, Glint can't detect brightness/volume key presses. This is a standard macOS security requirement for any app that reads keyboard input. After enabling access, you'll need to quit and relaunch Glint for it to take effect. This applies up to macOS 27.2. On macOS 27.3 and later, Glint uses keyboard shortcuts instead and needs no permission.",
   "what-do-i-need.c6c81a": "What do I need to run it?",
   "what-s-the-cpu.d7aa87": "What's the CPU/memory usage?",
   "why-does-glint-need.8e8c95": "Why does Glint need Accessibility access?",

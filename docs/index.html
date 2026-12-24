@@ -633,7 +633,7 @@
         </details>
         <details class="gl-faq-item">
             <summary data-i18n="why-does-glint-need.8e8c95">Why does Glint need Accessibility access?</summary>
-            <p class="gl-faq-answer" data-i18n="to-intercept-media-key.1af391">To intercept media key events before macOS processes them, Glint uses a CGEventTap, which requires Accessibility permission. Without it, Glint can't detect brightness/volume key presses. This is a standard macOS security requirement for any app that reads keyboard input. After enabling access, you'll need to quit and relaunch Glint for it to take effect.</p>
+            <p class="gl-faq-answer" data-i18n="to-intercept-media-key.1af391">To intercept media key events before macOS processes them, Glint uses a CGEventTap, which requires Accessibility permission. Without it, Glint can't detect brightness/volume key presses. This is a standard macOS security requirement for any app that reads keyboard input. After enabling access, you'll need to quit and relaunch Glint for it to take effect. This applies up to macOS 27.2. On macOS 27.3 and later, Glint uses keyboard shortcuts instead and needs no permission.</p>
         </details>
         <details class="gl-faq-item">
             <summary data-i18n="what-do-i-need.c6c81a">What do I need to run it?</summary>

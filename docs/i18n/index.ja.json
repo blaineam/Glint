@@ -48,7 +48,7 @@
   "the-real-backlight-not.41d1a9": "本物のバックライト。フィルターではなく",
   "the-screen-under-your.567e02": "カーソルの下にある画面",
   "tiny-invisible-and-nothing.fe2e99": "小さく、見えず、隠しごともなし",
-  "to-intercept-media-key.1af391": "macOSが処理する前にメディアキーのイベントを受け取るため、GlintはCGEventTapを使用しており、アクセシビリティ権限が必要です。この権限がないと、Glintは輝度・音量キーの操作を検知できません。これはキーボード入力を読み取るすべてのアプリに共通する、macOS標準のセキュリティ要件です。アクセスを許可した後は、Glintを終了して再起動すると有効になります。",
+  "to-intercept-media-key.1af391": "macOSが処理する前にメディアキーのイベントを受け取るため、GlintはCGEventTapを使用しており、アクセシビリティ権限が必要です。この権限がないと、Glintは輝度・音量キーの操作を検知できません。これはキーボード入力を読み取るすべてのアプリに共通する、macOS標準のセキュリティ要件です。アクセスを許可した後は、Glintを終了して再起動すると有効になります。これはmacOS 27.2までの場合です。macOS 27.3以降では、Glintは代わりにキーボードショートカットを使うため、権限は必要ありません。",
   "two-screens.92d3f3": "2 台の画面",
   "volume-where-the-sound.2ba91c": "音が鳴る場所で音量を",
   "what-do-i-need.c6c81a": "動作環境は？",

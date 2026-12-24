@@ -48,7 +48,7 @@
   "the-real-backlight-not.41d1a9": "真正的背光，而不是滤镜",
   "the-screen-under-your.567e02": "光标所在的那块屏幕",
   "tiny-invisible-and-nothing.fe2e99": "小巧、隐形，毫无隐瞒",
-  "to-intercept-media-key.1af391": "为了在 macOS 处理媒体按键事件之前将其拦截，Glint 使用了 CGEventTap，这需要「辅助功能」权限。没有该权限，Glint 就无法检测到亮度/音量键的按下。任何需要读取键盘输入的应用都要满足这项 macOS 标准安全要求。授权之后，需要退出并重新启动 Glint 才会生效。",
+  "to-intercept-media-key.1af391": "为了在 macOS 处理媒体按键事件之前将其拦截，Glint 使用了 CGEventTap，这需要「辅助功能」权限。没有该权限，Glint 就无法检测到亮度/音量键的按下。任何需要读取键盘输入的应用都要满足这项 macOS 标准安全要求。授权之后，需要退出并重新启动 Glint 才会生效。以上适用于 macOS 27.2 及更早版本。在 macOS 27.3 及更高版本上，Glint 改用键盘快捷键，无需任何权限。",
   "two-screens.92d3f3": "两块屏幕",
   "volume-where-the-sound.2ba91c": "声音在哪，音量就在哪",
   "what-do-i-need.c6c81a": "运行它需要什么？",
