@@ -51,6 +51,9 @@ jobs:
           open "$APP"; sleep 5; pkill -9 -x Glint; sleep 1; echo "== after force quit"; map
           open "$APP"; sleep 5; osascript -e 'tell application "Glint" to quit' || pkill -x Glint; sleep 2; echo "== reopened and quit"; map; rows
           log show --last 3m --style compact --predicate 'process == "Glint" AND (eventMessage CONTAINS[c] "hid" OR eventMessage CONTAINS "[Glint]")' | tail -8
-      - uses: actions/upload-artifact@v4
-        if: matrix.os == 'xcode-27'
-        with: { name: Glint-test, path: dd/Build/Products/Release/Glint.app, retention-days: 3 }
+      - name: Input Monitoring granted while Glint runs
+        run: |
+          DB="/Library/Application Support/com.apple.TCC/TCC.db"; D=com.blainemiller.Glint; APP=dd/Build/Products/Release/Glint.app
+          defaults write $D keyMethod listen; open "$APP"; sleep 6; b/taps | grep Glint || echo "no tap yet"
+          sudo sqlite3 "$DB" "INSERT OR REPLACE INTO access (service,client,client_type,auth_value,auth_reason,auth_version,flags) VALUES ('kTCCServiceListenEvent','$D',0,2,4,1,0);"; sudo pkill -9 tccd; sleep 7
+          echo "after the grant:"; b/taps | grep Glint || echo "STILL NO TAP"; pkill -x Glint
