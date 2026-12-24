@@ -1,5 +1,6 @@
 import AppKit
 import IOKit.pwr_mgt
+import IOKit.hid
 // Temporary: what a freshly installed app with NO privacy grants can do with media keys / idle time.
 let mode = CommandLine.arguments.dropFirst().first ?? "monitor"
 let logPath = "/tmp/probe-\(mode).log"
@@ -27,14 +28,25 @@ log("mode=\(mode) os=\(ProcessInfo.processInfo.operatingSystemVersionString) ax=
 for s in ["kAXTrustedCheckOptionTargetBundleIdentifier", "kAXTrustedCheckTargetAllApplications"] {
   if let p = dlsym(UnsafeMutableRawPointer(bitPattern: -2), s) {
     log("\(s)=\(p.assumingMemoryBound(to: CFString.self).pointee)") } else { log("\(s) absent") } }
-func tap(_ o: CGEventTapOptions, _ mask: CGEventMask) {
-  let t = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap, options: o, eventsOfInterest: mask, callback: cb, userInfo: nil)
+func tap(_ o: CGEventTapOptions, _ mask: CGEventMask, _ at: CGEventTapLocation = .cgSessionEventTap) {
+  let t = CGEvent.tapCreate(tap: at, place: .headInsertEventTap, options: o, eventsOfInterest: mask, callback: cb, userInfo: nil)
   log("tapCreate=\(t != nil)")
-  if let t { CFRunLoopAddSource(CFRunLoopGetMain(), CFMachPortCreateRunLoopSource(nil, t, 0), .commonModes); CGEvent.tapEnable(tap: t, enable: true); log("enabled=\(CGEvent.tapIsEnabled(tap: t))") } }
+  if let t { CFRunLoopAddSource(CFRunLoopGetMain(), CFMachPortCreateRunLoopSource(nil, t, 0), .commonModes); CGEvent.tapEnable(tap: t, enable: true); log("enabled=\(CGEvent.tapIsEnabled(tap: t))")
+    DispatchQueue.main.asyncAfter(deadline: .now() + 12) { log("enabled at 12s=\(CGEvent.tapIsEnabled(tap: t))") } } }
 var keep: Any?
 switch mode {
 case "monitor": keep = NSEvent.addGlobalMonitorForEvents(matching: .systemDefined) { log("MONITOR got \(describe($0))") }; log("monitor=\(keep != nil)")
 case "listen": tap(.listenOnly, 1 << 14)
+case "listennone": tap(.listenOnly, 1 << 14)
+case "consumenone": tap(.defaultTap, 1 << 14)
+case "asklisten": log("request=\(CGRequestListenEventAccess())")
+case "listenhid": tap(.listenOnly, 1 << 14, .cghidEventTap)
+case "hid":
+  log("hidaccess=\(IOHIDCheckAccess(kIOHIDRequestTypeListenEvent).rawValue)")
+  let mgr = IOHIDManagerCreate(kCFAllocatorDefault, 0); keep = mgr
+  IOHIDManagerSetDeviceMatching(mgr, [kIOHIDDeviceUsagePageKey: 0x0C, kIOHIDDeviceUsageKey: 1] as CFDictionary)
+  IOHIDManagerScheduleWithRunLoop(mgr, CFRunLoopGetMain(), CFRunLoopMode.commonModes.rawValue)
+  log("hidopen=\(String(IOHIDManagerOpen(mgr, 0), radix: 16)) devices=\((IOHIDManagerCopyDevices(mgr) as? Set<IOHIDDevice>)?.count ?? 0)")
 case "consume": tap(.defaultTap, 1 << 14)
 case "listenkeys": tap(.listenOnly, (1 << 14) | (1 << 10))
 case "idle":

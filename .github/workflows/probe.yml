@@ -9,29 +9,46 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26]
+        os: [macos-26, xcode-27]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - run: |
-          sw_vers; ls /Applications | grep -i xcode
-          grep -rhn "TrustedCheck" /Applications/Xcode*.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/ApplicationServices.framework/Frameworks/HIServices.framework/Headers/AXUIElement.h | sort -u | head -40
-          mkdir -p b && swiftc -o b/poster Scripts/probe/poster.swift
-          swiftc -o b/probe Scripts/probe/probe.swift
-          for m in monitor listen consume listenkeys idle; do
+      - name: build
+        run: |
+          sw_vers; csrutil status || true
+          mkdir -p b; for f in poster probe taps; do swiftc -o b/$f Scripts/probe/$f.swift; done
+          for m in monitor listen listenhid listenkeys hid consume listennone consumenone asklisten; do
             A=b/Probe-$m.app; mkdir -p $A/Contents/MacOS; cp b/probe $A/Contents/MacOS/probe
             printf '<?xml version="1.0"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>com.example.probe.%s</string><key>CFBundleExecutable</key><string>probe</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleName</key><string>Probe%s</string></dict></plist>' $m $m > $A/Contents/Info.plist
             codesign -s - -f --identifier com.example.probe.$m $A; done
+          echo "tccd services:"; strings -a /System/Library/PrivateFrameworks/TCC.framework/Support/tccd | grep -oE 'kTCCService[A-Za-z]*' | sort -u | grep -iE 'access|listen|post|override|control|protect|device' || true
+      - name: probe
+        run: |
           DB="/Library/Application Support/com.apple.TCC/TCC.db"
-          sudo sqlite3 "$DB" ".schema access" | head -5
-          grant() { sudo sqlite3 "$DB" "INSERT OR REPLACE INTO access (service,client,client_type,auth_value,auth_reason,auth_version,flags) VALUES ('$1','com.example.probe.$2',0,2,4,1,0);" && echo "granted $1 $2"; }
-          grant kTCCServiceListenEvent listen; grant kTCCServiceListenEvent monitor; grant kTCCServiceAccessibility consume
+          rows() { sudo sqlite3 "$DB" "select service,client,auth_value,auth_reason from access where client like 'com.example.probe%' or client like '%Glint%'"; sqlite3 "$HOME$DB" "select service,client,auth_value,auth_reason from access where client like 'com.example.probe%' or client like '%Glint%'" || true; }
+          grant() { sudo sqlite3 "$DB" "INSERT OR REPLACE INTO access (service,client,client_type,auth_value,auth_reason,auth_version,flags) VALUES ('$1','$2',0,2,4,1,0);" && echo "granted $1 $2"; }
+          for m in monitor listen listenhid listenkeys hid; do grant kTCCServiceListenEvent com.example.probe.$m; done
+          grant kTCCServiceAccessibility com.example.probe.consume
           sudo pkill -9 tccd || true; sleep 2
-          osascript -e 'get volume settings'
-          for m in monitor listen; do open b/Probe-$m.app --args $m; done
-          sleep 5; b/poster; sleep 1; echo "after listen-only: $(osascript -e 'get volume settings')"
-          open b/Probe-consume.app --args consume; sleep 5; b/poster; sleep 1; echo "with pass-through consume tap: $(osascript -e 'get volume settings')"
-          sleep 15; for m in monitor listen consume; do echo "=== $m"; cat /tmp/probe-$m.log; done
+          for m in monitor listen listenhid listenkeys hid listennone; do open b/Probe-$m.app --args $m; done
+          sleep 5; b/taps; b/poster; sleep 1; echo "after listen-only: $(osascript -e 'get volume settings')"
+          open b/Probe-consume.app --args consume; sleep 4; b/poster; sleep 1; echo "with consume tap: $(osascript -e 'get volume settings')"
+          open b/Probe-consumenone.app --args consumenone; open b/Probe-asklisten.app --args asklisten
+          sleep 12; for m in monitor listen listenhid listenkeys hid consume listennone consumenone asklisten; do echo "=== $m"; cat /tmp/probe-$m.log; done
+          echo "=== permission rows now"; rows
+      - name: Glint 1.9.0 itself
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          DB="/Library/Application Support/com.apple.TCC/TCC.db"
+          rows() { sudo sqlite3 "$DB" "select service,client,auth_value,auth_reason from access where client like '%Glint%'"; }
+          gh release download v1.9.0 -p '*.dmg' -D dl; hdiutil attach dl/*.dmg -nobrowse -quiet; cp -R /Volumes/*/Glint.app /Applications/
+          echo "--- switch on, no grant"; defaults write com.blainemiller.Glint listenOnlyKeys -bool true
+          open /Applications/Glint.app; sleep 5; b/taps | grep Glint || echo "no tap"; rows
+          echo "--- grant Input Monitoring while it runs"
+          sudo sqlite3 "$DB" "INSERT OR REPLACE INTO access (service,client,client_type,auth_value,auth_reason,auth_version,flags) VALUES ('kTCCServiceListenEvent','com.blainemiller.Glint',0,2,4,1,0);"; sudo pkill -9 tccd; sleep 6
+          b/taps | grep Glint || echo "no tap"
+          echo "--- after a relaunch"; pkill -x Glint; sleep 2; open /Applications/Glint.app; sleep 5; b/taps | grep Glint || echo "no tap"
+          echo "--- switch off, relaunch"; pkill -x Glint; sleep 1; defaults write com.blainemiller.Glint listenOnlyKeys -bool false; open /Applications/Glint.app; sleep 5; b/taps | grep Glint || echo "no tap"; rows
