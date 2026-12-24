@@ -120,7 +120,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ]
         for (center, away, back) in absences {
             for name in [away, back] {
-                center.addObserver(forName: .init(name), object: nil, queue: .main) { _ in
+                center.addObserver(forName: Notification.Name(name), object: nil, queue: .main) { _ in
                     MediaKeyInterceptor.shared.setAway(name == away, because: away)
                 }
             }
