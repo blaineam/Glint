@@ -5,25 +5,35 @@ on:
 permissions:
   contents: read
 jobs:
-  map:
+  test:
     strategy:
       fail-fast: false
       matrix:
         os: [macos-26, xcode-27]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
-      - run: |
-          clang -fobjc-arc -framework Foundation -framework IOKit Scripts/probe/map.m -o map && ./map
-          git show ${{ github.sha }}:Scripts/probe/taps.swift > /dev/null; mkdir -p b; swiftc -o b/taps Scripts/probe/taps.swift; swiftc -o b/fkey Scripts/probe/fkey.swift
-          brew install xcodegen >/dev/null && xcodegen generate
-          xcodebuild build -scheme Glint -configuration Release -destination 'platform=macOS,arch=arm64' -derivedDataPath dd CODE_SIGN_IDENTITY=- 2>&1 | grep -E "error:|BUILD" | tail
-      - name: Input Monitoring granted while Glint runs
+      - name: build
         run: |
-          DB="/Library/Application Support/com.apple.TCC/TCC.db"; D=com.blainemiller.Glint; APP=dd/Build/Products/Release/Glint.app
-          rows() { sudo sqlite3 "$DB" "select service,auth_value from access where client like '%Glint%'"; }
-          defaults write $D keyMethod listen; open "$APP"; sleep 6; b/taps | grep Glint || echo "no tap yet"; rows
-          sudo sqlite3 "$DB" "INSERT OR REPLACE INTO access (service,client,client_type,auth_value,auth_reason,auth_version,flags) VALUES ('kTCCServiceListenEvent','$D',0,2,4,1,0);"; sudo pkill -9 tccd
-          for i in 1 2 3 4 5 6; do sleep 5; b/taps | grep Glint && break || echo "$((i*5)) s: no tap"; done; rows; pkill -x Glint; sleep 1; open "$APP"; sleep 5; echo "relaunched:"; b/taps | grep Glint || echo none; pkill -x Glint
+          brew install xcodegen >/dev/null && xcodegen generate; mkdir -p b; for f in fkey taps; do swiftc -o b/$f Scripts/probe/$f.swift; done
+          xcodebuild build -scheme Glint -configuration Release -destination 'platform=macOS,arch=arm64' -derivedDataPath dd CODE_SIGN_IDENTITY=- 2>&1 | grep -E "error:|warning: .*Glint/|BUILD" | tail -30
+      - name: the real app
+        run: |
+          map() { hidutil property --get UserKeyMapping | grep -c 'Dst = ' | xargs echo "$1 mapped entries:"; }
+          vol() { osascript -e 'output volume of (get volume settings)'; }
+          D=com.blainemiller.Glint; defaults write $D keyMethod shortcuts; defaults write $D alwaysInterceptVolume -bool true; defaults write $D alwaysInterceptBrightness -bool true
+          APP=dd/Build/Products/Release/Glint.app; osascript -e 'set volume output volume 50'
+          up() { open "$APP"; sleep 5; pgrep -lf MacOS/Glint | cut -c1-200; map "running:"; }
+          app() { pgrep -f 'MacOS/Glint$'; }
+          up; b/fkey 90; sleep 1; echo "volume after F20: $(vol)"
+          osascript -e 'quit app id "com.blainemiller.Glint"' || kill $(app); sleep 2; map "quit:"; pgrep -lf MacOS/Glint || echo "nothing left running"
+          up; kill -9 $(app); sleep 2; map "force quit:"; pgrep -lf MacOS/Glint || echo "nothing left running"
+          up; kill -SEGV $(app); sleep 4; map "crash:"; pgrep -lf MacOS/Glint || echo "nothing left running"
+          up; pkill Glint; sleep 2; map "killed together:"; pgrep -lf MacOS/Glint || echo "nothing left running"
+          hidutil property --set '{"UserKeyMapping":[{"HIDKeyboardModifierMappingSrc":0x700000039,"HIDKeyboardModifierMappingDst":0x700000029}]}' >/dev/null
+          up; kill -9 $(app); sleep 2; map "force quit with someone else's Caps Lock remap (1 per device left):"; hidutil property --get UserKeyMapping | tail -8
+      - name: unit tests
+        run: |
+          set -o pipefail; xcodebuild test -scheme Glint -destination 'platform=macOS,arch=arm64' 2>&1 | grep -E "error:|failed|Executed|TEST" | tail -20
