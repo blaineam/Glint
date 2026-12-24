@@ -3,7 +3,7 @@
 ## Unreleased
 
 ### Added
-- **Mac: the keys without any permission.** Settings › Keyboard Controls › *Read the keys with* now offers *Shortcuts*, and macOS 27.3 and later start with it. While a monitor Glint controls is connected, macOS turns the brightness and volume keys into F16–F20 and Glint uses those as shortcuts, so it needs neither System & App Protection Override nor Input Monitoring, and macOS doesn't react to the keys a second time. While it does, F16–F20 on a full-size keyboard control brightness and volume too. The keys go back to macOS on the lock screen, in the screen saver, with no such monitor, and when Glint quits. After a crash or force-quit, open Glint again (or restart the Mac) to get them back.
+- **Mac: the keys without any permission.** Settings › Keyboard Controls › *Read the keys with* now offers *Shortcuts*, and macOS 27.3 and later start with it. While a monitor Glint controls is connected, macOS turns the brightness and volume keys into F16–F20 and Glint uses those as shortcuts, so it needs neither System & App Protection Override nor Input Monitoring, and macOS doesn't react to the keys a second time. While it does, F16–F20 on a full-size keyboard control brightness and volume too. The keys go back to macOS on the lock screen, in the screen saver, with no such monitor, and when Glint quits or crashes: a small helper copy of Glint watches for that and gives them back.
 
 ### Changed
 - **Mac:** *Only listen to keys* is now *Input Monitoring* in that menu. Earlier macOS versions keep the method they used.

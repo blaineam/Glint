@@ -166,7 +166,7 @@ private extension SettingsView {
     var keyMethodHelp: LocalizedStringKey {
         switch prefs.keyMethod {
         case .shortcuts:
-            "While a monitor Glint controls is connected, the keys act as F16–F20, which Glint uses as shortcuts. If Glint is force-quit, open it again to get the keys back."
+            "While a monitor Glint controls is connected, the keys act as F16–F20, which Glint uses as shortcuts."
         case .listen:
             "Glint uses Input Monitoring instead of control of your Mac. macOS then reacts to the keys too: its own indicator appears, and its own screen and speakers change in its own steps."
         case .control:

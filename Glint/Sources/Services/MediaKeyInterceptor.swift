@@ -140,6 +140,7 @@ final class MediaKeyInterceptor: ObservableObject, @unchecked Sendable {
         let wanted: () -> [KeyShortcuts.Key] = { [weak self] in self?.shortcutKeys() ?? [] }
         if let shortcutFactory { return shortcutFactory(wanted) }
         hotKeys.onPress = { [weak self] in self?.handleShortcut($0) }
+        if preferences().keyMethod == .shortcuts && preferences().wantsKeys { KeyMapGuard.start() }
         return KeyShortcuts(keyMap: .system, hotKeys: hotKeys.hotKeys, wanted: wanted)
     }
 
@@ -242,7 +243,10 @@ final class MediaKeyInterceptor: ObservableObject, @unchecked Sendable {
     func stop() {
         shortcutTimer?.invalidate()
         shortcutTimer = nil
-        shortcuts?.stop()
+        if let shortcuts {
+            shortcuts.stop()
+            if shortcutFactory == nil { KeyMapGuard.giveKeysBack(keyMap: .system, attempts: 3) }
+        }
         shortcuts = nil
         accessTimer?.invalidate()
         accessTimer = nil

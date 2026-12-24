@@ -2978,54 +2978,54 @@
         }
       }
     },
-    "While a monitor Glint controls is connected, the keys act as F16–F20, which Glint uses as shortcuts. If Glint is force-quit, open it again to get the keys back.": {
+    "While a monitor Glint controls is connected, the keys act as F16–F20, which Glint uses as shortcuts.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Solange ein von Glint gesteuerter Monitor angeschlossen ist, wirken die Tasten als F16–F20, die Glint als Kurzbefehle nutzt. Wenn Glint sofort beendet wurde, öffne es erneut, damit die Tasten wieder funktionieren."
+            "value": "Solange ein von Glint gesteuerter Monitor angeschlossen ist, wirken die Tasten als F16–F20, die Glint als Kurzbefehle nutzt."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mientras haya conectado un monitor que Glint controla, las teclas actúan como F16–F20, que Glint usa como atajos. Si se fuerza la salida de Glint, vuelve a abrirlo para recuperar las teclas."
+            "value": "Mientras haya conectado un monitor que Glint controla, las teclas actúan como F16–F20, que Glint usa como atajos."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tant qu'un moniteur contrôlé par Glint est connecté, les touches agissent comme F16–F20, que Glint utilise comme raccourcis. Si vous forcez Glint à quitter, rouvrez-le pour récupérer les touches."
+            "value": "Tant qu'un moniteur contrôlé par Glint est connecté, les touches agissent comme F16–F20, que Glint utilise comme raccourcis."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Finché è collegato un monitor controllato da Glint, i tasti agiscono come F16–F20, che Glint usa come scorciatoie. Se Glint viene chiuso forzatamente, riaprilo per ripristinare i tasti."
+            "value": "Finché è collegato un monitor controllato da Glint, i tasti agiscono come F16–F20, che Glint usa come scorciatoie."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Glint が制御するモニターの接続中、キーは F16〜F20 として動作し、Glint がショートカットとして使います。Glint を強制終了した場合は、もう一度開くとキーが元に戻ります。"
+            "value": "Glint が制御するモニターの接続中、キーは F16〜F20 として動作し、Glint がショートカットとして使います。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Glint가 제어하는 모니터가 연결되어 있는 동안 키가 F16–F20으로 동작하며 Glint가 이를 단축키로 사용합니다. Glint를 강제 종료했다면 다시 열어야 키가 돌아옵니다."
+            "value": "Glint가 제어하는 모니터가 연결되어 있는 동안 키가 F16–F20으로 동작하며 Glint가 이를 단축키로 사용합니다."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enquanto um monitor controlado pelo Glint estiver conectado, as teclas agem como F16–F20, que o Glint usa como atalhos. Se o Glint for encerrado à força, abra-o de novo para recuperar as teclas."
+            "value": "Enquanto um monitor controlado pelo Glint estiver conectado, as teclas agem como F16–F20, que o Glint usa como atalhos."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "连接 Glint 所控制的显示器时，这些按键会作为 F16–F20 使用，由 Glint 用作快捷键。如果强制退出了 Glint，请重新打开它以恢复按键。"
+            "value": "连接 Glint 所控制的显示器时，这些按键会作为 F16–F20 使用，由 Glint 用作快捷键。"
           }
         }
       }
