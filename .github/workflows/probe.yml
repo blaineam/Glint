@@ -33,7 +33,7 @@ jobs:
             "== $d, opened by hand while running: $(Glint)"
             $m = Start-Process msiexec -ArgumentList "/i `"$((Resolve-Path g\$d\Glint-windows-x64.msi).Path)`" /l*v $d.log" -PassThru
             Start-Sleep 6; Dump
-            $m.Refresh(); if ($m.MainWindowHandle -ne 0) { $A::FromHandle($m.MainWindowHandle).SetFocus(); [System.Windows.Forms.SendKeys]::SendWait('{ENTER}') }
+            $m.Refresh(); if ($m.MainWindowHandle -ne 0) { Add-Type -AssemblyName Microsoft.VisualBasic; try { [Microsoft.VisualBasic.Interaction]::AppActivate($m.Id) } catch { "$_" }; [System.Windows.Forms.SendKeys]::SendWait('{ENTER}') }
             Start-Sleep 8; Dump
             "ended: $($m.HasExited) code $($m.ExitCode); running: $(Glint)"
           }
