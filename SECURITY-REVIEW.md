@@ -48,7 +48,7 @@ msiexec /i Glint-windows-x64.msi /qn GLINT_STARTATLOGIN=0    silently, without l
 msiexec /i Glint-windows-x64.msi /qn ALLUSERS=1        for everyone, in Program Files (as administrator)
 ```
 
-Windows does the installing, updating and uninstalling. Two steps run `Glint.exe` itself: after a first install by hand the package opens it, and an uninstall runs `Glint.exe --remove-user-data`, which deletes that user's settings, log and login entry ([`user_data.rs`](windows/src/user_data.rs)). Read the whole package in [`Glint.wxs`](windows/installer/Glint.wxs), or open the `.msi` in any MSI table viewer.
+Windows does the installing, updating and uninstalling. Two steps run `Glint.exe` itself: after an install by hand the package opens it, and an uninstall runs `Glint.exe --remove-user-data`, which deletes that user's settings, log and login entry ([`user_data.rs`](windows/src/user_data.rs)). Read the whole package in [`Glint.wxs`](windows/installer/Glint.wxs), or open the `.msi` in any MSI table viewer.
 
 `Glint-windows-x64.exe` and `Glint-windows-arm64.exe` are the same program without an installer. They run from any folder and copy themselves nowhere.
 
