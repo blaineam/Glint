@@ -4,10 +4,10 @@ name: Release rule
 # or a plain version would miss a place (.github/release-channels.yml).
 on:
   pull_request:
-    paths: ['.github/**']
+    paths: ['.github/**', '.release.json', 'CHANGELOG.md', '*metadata*.md', '**/*metadata*.md']
   push:
     branches: [main, release-tags]
-    paths: ['.github/**']
+    paths: ['.github/**', '.release.json', 'CHANGELOG.md', '*metadata*.md', '**/*metadata*.md']
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,4 +20,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: blaineam/ark/release/rehearse@2928728f403962702b1f021f1ba82784c17119c5 # release-tags
+          fetch-depth: 0   # the tags say what is already out
+      - uses: blaineam/ark/release/text@3544e916508da947d5d74025fa80f7341bc4aabf # release-tags
+      - uses: blaineam/ark/release/rehearse@3544e916508da947d5d74025fa80f7341bc4aabf # release-tags

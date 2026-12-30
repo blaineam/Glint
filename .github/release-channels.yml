@@ -11,6 +11,7 @@ build_steps:
 tags:
   - prefix: v
     destinations:
+      - { name: next version on main, who: everyone, match: '^git -C \S+/main .*push -q origin HEAD:main' }
       - { name: GitHub pre-release, who: testers, match: '^uses softprops/action-gh-release .*prerelease=true make_latest=false' }
       - { name: GitHub release, who: everyone, match: '^uses softprops/action-gh-release .*prerelease=false make_latest=true' }
       - { name: files for that release, who: testers, match: '^gh release upload v' }

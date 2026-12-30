@@ -1,0 +1,18 @@
+{
+  "versions": [
+    { "file": "project.yml", "match": "CFBundleShortVersionString: \"([\\d.]+)\"" },
+    { "file": "windows/Cargo.toml", "match": "name = \"glint\"\\nversion = \"([\\d.]+)\"" },
+    { "file": "windows/Cargo.lock", "match": "name = \"glint\"\\nversion = \"([\\d.]+)\"" },
+    { "file": "linux/Cargo.toml", "match": "name = \"glint\"\\nversion = \"([\\d.]+)\"" },
+    { "file": "linux/Cargo.lock", "match": "name = \"glint\"\\nversion = \"([\\d.]+)\"" }
+  ],
+  "workflows": ["release.yml"],
+  "stages": {
+    "lint": [{ "workflow": "linux.yml", "jobs": "build", "always": true }, { "workflow": "windows.yml", "jobs": "build", "always": true }],
+    "build": [{ "workflow": "linux.yml", "jobs": "build", "always": true }, { "workflow": "windows.yml", "jobs": "*", "always": true }],
+    "unit": [{ "workflow": "linux.yml", "jobs": "build", "always": true }, { "workflow": "windows.yml", "jobs": "build", "always": true }],
+    "qa": [{ "workflow": "windows.yml", "jobs": "store-bundle", "always": true }],
+    "e2e": "No GitHub run for the Mac app yet: soren runs it on the Mac.",
+    "cross-device": "Glint runs on one computer at a time."
+  }
+}
