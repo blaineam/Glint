@@ -40,7 +40,7 @@ Glint doesn't change other programs, firewall or security settings, and starts n
 
 ### Installing, also offline
 
-`Glint-windows-x64.msi` and `Glint-windows-arm64.msi` are ordinary Windows Installer packages. They hold one file and no scripts or DLLs, download nothing, and need nothing else to be installed first.
+`Glint-windows-x64.msi` and `Glint-windows-arm64.msi` are ordinary Windows Installer packages. They hold one program and its icon, no scripts or DLLs, download nothing, and need nothing else to be installed first.
 
 ```
 msiexec /i Glint-windows-x64.msi                       for the signed-in user, no administrator rights
