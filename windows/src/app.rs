@@ -222,9 +222,11 @@ pub fn run() {
     unsafe {
         let _instance_mutex = CreateMutexW(None, true, w!("Local\\Glint-wemiller-single-instance"));
         if GetLastError() == ERROR_ALREADY_EXISTS {
-            // Already running: running Glint again brings a hidden tray icon back.
-            if let Ok(existing) = FindWindowW(CLASS, PCWSTR::null()) {
-                let _ = PostMessageW(Some(existing), WM_APP_SHOW, WPARAM(0), LPARAM(0));
+            // Already running: opening Glint again by hand brings a hidden tray icon back.
+            if !background {
+                if let Ok(existing) = FindWindowW(CLASS, PCWSTR::null()) {
+                    let _ = PostMessageW(Some(existing), WM_APP_SHOW, WPARAM(0), LPARAM(0));
+                }
             }
             return;
         }

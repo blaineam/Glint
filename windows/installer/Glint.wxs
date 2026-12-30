@@ -87,14 +87,16 @@
       <ComponentRef Id="TakeOver" />
     </Feature>
 
-    <!-- Opens Glint after a first install by hand (not after a silent one). After an update Windows
-         reopens it by itself. -->
+    <!-- Opens Glint after an install by hand, quietly if it is an update. In a silent update Windows
+         reopens the Glint it closed, and a silent first install opens nothing. -->
     <CustomAction Id="OpenGlint" FileRef="GlintExe" ExeCommand="" Return="asyncNoWait" />
+    <CustomAction Id="ReopenGlint" FileRef="GlintExe" ExeCommand="--background" Return="asyncNoWait" />
     <!-- Uninstalling also removes this user's Glint settings and log. Updating doesn't. -->
     <CustomAction Id="RemoveUserData" FileRef="GlintExe" ExeCommand="--remove-user-data" Execute="deferred" Impersonate="yes" Return="ignore" />
     <InstallExecuteSequence>
       <Custom Action="RemoveUserData" Before="RemoveFiles" Condition="REMOVE = &quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
       <Custom Action="OpenGlint" After="InstallFinalize" Condition="NOT Installed AND NOT WIX_UPGRADE_DETECTED AND UILevel &gt; 2 AND ALLUSERS &lt;&gt; 1" />
+      <Custom Action="ReopenGlint" After="OpenGlint" Condition="NOT Installed AND WIX_UPGRADE_DETECTED AND UILevel &gt; 2 AND ALLUSERS &lt;&gt; 1" />
     </InstallExecuteSequence>
   </Package>
 </Wix>

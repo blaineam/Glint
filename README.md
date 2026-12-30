@@ -69,7 +69,7 @@ Get it from the [Microsoft Store](https://apps.microsoft.com/detail/9P1FWJFH6063
 | To install it | `Glint-windows-x64.msi` (or `Glint-windows-arm64.msi` for Snapdragon/ARM PCs) |
 | To run it from any folder, without installing | `Glint-windows-x64.exe` (or `Glint-windows-arm64.exe`) |
 
-The installer needs no admin rights: it installs for your user, adds Glint to the Start menu and to **Settings › Apps** (uninstall it there like any app) and starts it at login, which the tray menu can turn off. A newer `.msi` updates Glint and keeps your settings. It also takes over from Glint 1.8 and 1.9, whose exe installed itself; version 1.9.1 is the last one that did, and has no `.msi`. These downloads aren't code-signed yet, so Windows may ask before opening them.
+The installer needs no admin rights: it installs for your user, adds Glint to the Start menu and to **Settings › Apps** (uninstall it there like any app) and starts it at login, which the tray menu can turn off. A newer `.msi` updates Glint and keeps your settings; if Glint is running, Windows offers to close it and open it again, so choose OK. It also takes over from Glint 1.8 and 1.9, whose exe installed itself; version 1.9.1 is the last one that did, and has no `.msi`. These downloads aren't code-signed yet, so Windows may ask before opening them.
 
 For managed PCs and security reviews, [SECURITY-REVIEW.md](SECURITY-REVIEW.md) lists everything Glint uses and leaves on a PC, with silent, offline and all-users installs.
 

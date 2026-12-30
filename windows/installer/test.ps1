@@ -25,19 +25,22 @@ function Check($what, $ok) {
     $script:failed++
     Write-Host "  FAIL  $what" -ForegroundColor Red
     Write-Host "        running: $((Glints | ForEach-Object { "$($_.Id) $($_.Path)" }) -join ', ')"
-    Write-Host "        apps: $((Entries HKCU), (Entries HKLM) | ForEach-Object { "$($_.PSChildName) $($_.DisplayVersion)" })"
+    Write-Host "        apps: $(Entries | ForEach-Object { "$($_.PSChildName) $($_.DisplayVersion)" })"
     Write-Host "        login: $(LoginEntry); exe there: $(Test-Path $installed); shortcut: $(Test-Path $shortcut)"
     if (Test-Path $logFile) { Get-Content $logFile -Tail 12 | ForEach-Object { Write-Host "        | $_" } }
 }
-function Entries($hive) {
-    @(Get-ItemProperty "${hive}:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*" -ErrorAction SilentlyContinue | Where-Object DisplayName -eq 'Glint')
+# What Settings > Apps lists. Windows Installer files a package under HKCU, or under HKLM when an
+# elevated administrator installs it, even if only for themselves.
+function Entries {
+    'HKCU', 'HKLM' | ForEach-Object { Get-ItemProperty "${_}:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*" -ErrorAction SilentlyContinue } | Where-Object DisplayName -eq 'Glint'
 }
 function LoginEntry { (Get-ItemProperty $run -ErrorAction SilentlyContinue).Glint }
 function WaitFor($seconds, [scriptblock]$test) {
     for ($i = 0; $i -lt $seconds * 4; $i++) { if (& $test) { return $true }; Start-Sleep -Milliseconds 250 }
     return [bool](& $test)
 }
-function Glints { @(Get-Process Glint -ErrorAction SilentlyContinue) }
+# The portable exe keeps its download name.
+function Glints { Get-Process Glint, Glint-windows-x64, Glint-1.9.1 -ErrorAction SilentlyContinue }
 # Not Start-Process -Wait: that also waits for everything the program leaves running.
 function Run($file, $arguments) {
     $p = Start-Process $file -ArgumentList $arguments -PassThru
@@ -100,7 +103,7 @@ Start-Process $portable
 Check 'runs' (WaitFor 15 { (Log) -match "started v$([regex]::Escape($Version))" })
 Start-Sleep 1
 Check 'no copy, no Start menu entry, no login entry' (-not (Test-Path $installed) -and -not (Test-Path $shortcut) -and -not (LoginEntry))
-Check 'nothing in Settings > Apps' (-not (Entries HKCU))
+Check 'nothing in Settings > Apps' (-not (Entries))
 Check 'holds the volume keys' ((NewestLog) -match 'volume keys held by Glint' -and -not (KeyIsFree $VolumeUp))
 Check 'listens for brightness keys' ((NewestLog) -match 'raw input\): listening')
 Quit
@@ -129,10 +132,11 @@ Check '1.9.1 installed itself and runs' ((WaitFor 15 { Glints }) -and (Test-Path
 Set-ItemProperty $settings BrightnessStep 1000
 Set-ItemProperty $settings DebugLogging 1
 Start-Sleep 2
+$started = Get-Date
 Msi "/i `"$msi`" /qn"
 Check "$Version replaced it" ((Get-Item $installed).VersionInfo.FileVersion -eq $Version)
-Check 'the old Glint was closed' (-not (Glints | Where-Object { $_.MainModule.FileVersionInfo.FileVersion -eq '1.9.1' }))
-Check 'one entry in Settings > Apps, the new one' ((Entries HKCU).Count -eq 1 -and (Entries HKCU).DisplayVersion -eq $number -and -not (Test-Path $selfInstalled))
+Check 'the old Glint was closed' (-not (Glints | Where-Object { $_.StartTime -lt $started }))
+Check 'one entry in Settings > Apps, the new one' (@(Entries).Count -eq 1 -and (Entries).DisplayVersion -eq $number -and -not (Test-Path $selfInstalled))
 Check 'settings kept' ((Get-ItemProperty $settings).BrightnessStep -eq 1000)
 Check 'Start menu entry and login entry' ((Test-Path $shortcut) -and (LoginEntry) -eq "`"$installed`" --background")
 
@@ -149,26 +153,47 @@ if ($Next) {
     Remove-ItemProperty $run Glint
     $before = (Glints).Id
     Msi "/i `"$((Resolve-Path $Next).Path)\Glint-windows-x64.msi`" /qn"
-    Check 'updated' ((Test-Path $installed) -and (Entries HKCU).Count -eq 1)
+    Check 'updated' ((Test-Path $installed) -and @(Entries).Count -eq 1)
     Check 'launch at login stays off' (-not (LoginEntry))
     Check 'settings kept' ((Get-ItemProperty $settings).BrightnessStep -eq 1000)
-    Check 'Windows closed Glint and opened it again' (WaitFor 20 { $g = Glints; $g.Count -eq 1 -and $g[0].Id -ne $before })
+    Check 'Windows closed Glint and opened it again' (WaitFor 20 { $g = @(Glints); $g.Count -eq 1 -and $g[0].Id -ne $before })
 }
 
 Write-Host "== Uninstall while it runs"
+if (-not (Test-Path $run)) { New-Item $run | Out-Null }
 Set-ItemProperty $run Glint "`"$installed`" --background"
-$code = (Entries HKCU).PSChildName
+$code = (Entries).PSChildName
 Msi "/x $code /qn"
 Check 'Glint and its folder are gone' (-not (Glints) -and -not (Test-Path (Split-Path $installed)))
-Check 'Start menu entry, login entry and Settings > Apps entry are gone' (-not (Test-Path $shortcut) -and -not (LoginEntry) -and -not (Entries HKCU))
+Check 'Start menu entry, login entry and Settings > Apps entry are gone' (-not (Test-Path $shortcut) -and -not (LoginEntry) -and -not (Entries))
 Check 'settings and log are gone' (-not (Test-Path $settings) -and -not (Test-Path (Split-Path $logFile)))
 
 Write-Host "== For everyone, by an administrator"
 Msi "/i `"$msi`" ALLUSERS=1 /qn"
 $everyone = "$env:ProgramFiles\Glint\Glint.exe"
-Check 'in Program Files and HKLM, nothing in this profile' ((Test-Path $everyone) -and (Entries HKLM).Count -eq 1 -and -not (Entries HKCU) -and -not (Test-Path $installed) -and -not (LoginEntry))
-Msi "/x $((Entries HKLM).PSChildName) /qn"
-Check 'gone again' (-not (Test-Path (Split-Path $everyone)) -and -not (Entries HKLM))
+Check 'in Program Files, nothing in this profile' ((Test-Path $everyone) -and @(Entries).Count -eq 1 -and -not (Test-Path $installed) -and -not (LoginEntry))
+Msi "/x $((Entries).PSChildName) /qn"
+Check 'gone again' (-not (Test-Path (Split-Path $everyone)) -and -not (Entries))
+
+Write-Host "== By someone who isn't an administrator"
+$name = 'glint-standard'
+$password = ConvertTo-SecureString "$([guid]::NewGuid())aA1!" -AsPlainText -Force
+New-LocalUser $name -Password $password | Out-Null
+Add-LocalGroupMember -SID S-1-5-32-545 -Member $name -ErrorAction SilentlyContinue
+$who = [pscredential]::new("$env:COMPUTERNAME\$name", $password)
+$shared = "$env:PUBLIC\glint-test"
+New-Item -ItemType Directory -Force $shared | Out-Null
+Copy-Item $msi $shared
+icacls $shared /grant "${name}:(OI)(CI)M" | Out-Null
+$theirs = "$env:SystemDrive\Users\$name\AppData\Local\Programs\Glint"
+foreach ($step in '/i', '/x') {
+    $p = Start-Process msiexec -Credential $who -LoadUserProfile -WorkingDirectory $shared -PassThru -ArgumentList "$step `"$shared\Glint-windows-x64.msi`" /qn /l*v `"$shared\log.txt`""
+    $done = $p.WaitForExit(60000)
+    Check "msiexec $step works" ($done -and $p.ExitCode -eq 0)
+    if ($step -eq '/i') { Check 'Glint is in their folder' (Test-Path "$theirs\Glint.exe") } else { Check 'and gone again' (-not (Test-Path $theirs)) }
+    if (-not $done -or $p.ExitCode) { Get-Content "$shared\log.txt" -Tail 40 -ErrorAction SilentlyContinue | Write-Host }
+}
+Remove-LocalUser $name
 
 if ($script:failed) { throw "$($script:failed) checks failed" }
 Write-Host 'All installer checks passed.'
