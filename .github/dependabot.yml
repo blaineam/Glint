@@ -1,5 +1,5 @@
 # Weekly version updates: minor and patch grouped per ecosystem, majors one PR each.
-# Security updates are separate and arrive as soon as an alert does.
+# Security updates arrive as soon as an alert does, small ones together in one PR.
 version: 2
 updates:
   - package-ecosystem: "github-actions"
@@ -15,6 +15,13 @@ updates:
         update-types:
           - "minor"
           - "patch"
+      security:
+        applies-to: "security-updates"
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
   - package-ecosystem: "cargo"
     directories:
       - "/linux"
@@ -25,6 +32,13 @@ updates:
       default-days: 7
     groups:
       minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+      security:
+        applies-to: "security-updates"
         patterns:
           - "*"
         update-types:
