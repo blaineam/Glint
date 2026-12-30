@@ -10,11 +10,16 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 8
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Get the build
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh run download 52843041583 --repo "$GITHUB_REPOSITORY" --name Glint-windows --dir g
+        run: gh run download 52843900416 --repo "$GITHUB_REPOSITORY" --name Glint-windows --dir g
+      - name: Test
+        if: always()
+        shell: pwsh
+        run: windows/installer/test.ps1 -Dist g/dist -Next g/dist-next -Version 1.10.0
       - name: What a person sees
         shell: pwsh
         run: |
