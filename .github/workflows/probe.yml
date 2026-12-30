@@ -15,50 +15,25 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh run download 52843041583 --repo "$GITHUB_REPOSITORY" --name Glint-windows --dir g
-      - name: Defender works, and what it says
-        shell: pwsh
-        run: |
-          $m = Get-ChildItem "$env:ProgramData\Microsoft\Windows Defender\Platform\*\MpCmdRun.exe", "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -ErrorAction SilentlyContinue | Sort-Object FullName | Select-Object -Last 1
-          $m.FullName
-          Get-MpComputerStatus | Format-List AM*, *Enabled, AntivirusSignature*
-          & $m.FullName -SignatureUpdate
-          New-Item -ItemType Directory c | Out-Null
-          # The industry's harmless antivirus test string, to see that the scanner reports at all.
-          $t = 'X5O!P%@AP[4\PZX54(P^)7CC)7}$' + 'EICAR-STANDARD-' + 'ANTIVIRUS-TEST-FILE!$H+H*'
-          [IO.File]::WriteAllText("$PWD\c\control.com", $t)
-          & $m.FullName -Scan -ScanType 3 -File "$PWD\c" -DisableRemediation; "control exit $LASTEXITCODE"
-          & $m.FullName -Scan -ScanType 3 -File "$PWD\g" -DisableRemediation; "glint exit $LASTEXITCODE"
-          Invoke-WebRequest https://github.com/blaineam/Glint/releases/download/v1.9.1/Glint-windows-x64.exe -OutFile old.exe
-          & $m.FullName -Scan -ScanType 3 -File "$PWD\old.exe" -DisableRemediation; "1.9.1 exit $LASTEXITCODE"
-          exit 0
       - name: What a person sees
         shell: pwsh
         run: |
-          Add-Type -AssemblyName System.Drawing, System.Windows.Forms
-          New-Item -ItemType Directory shots | Out-Null
-          function Shot($n) {
-            $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
-            $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height
-            $g = [System.Drawing.Graphics]::FromImage($i); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
-            $i.Save("$PWD\shots\$n.png"); $g.Dispose()
-            "$n : " + ((Get-Process | Where-Object MainWindowTitle | ForEach-Object { "$($_.Name)='$($_.MainWindowTitle)'" }) -join '; ')
+          Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms
+          $A = [System.Windows.Automation.AutomationElement]
+          function Dump {
+            foreach ($p in Get-Process msiexec -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0) {
+              $w = $A::FromHandle($p.MainWindowHandle)
+              $w.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition) | ForEach-Object { "   [$($_.Current.LocalizedControlType)] $($_.Current.Name)" }
+            }
           }
-          $msi = (Resolve-Path g\dist\Glint-windows-x64.msi).Path
-          Start-Process msiexec -ArgumentList "/i `"$msi`" /l*v i1.log"
-          1..6 | ForEach-Object { Start-Sleep 1; Shot "fresh-$_" }
-          Start-Sleep 4; Shot fresh-end
-          "running: " + ((Get-Process Glint -ErrorAction SilentlyContinue | ForEach-Object Path) -join ',')
-          Get-Content "$env:LOCALAPPDATA\Glint\glint.log" -ErrorAction SilentlyContinue
-          $next = (Resolve-Path g\dist-next\Glint-windows-x64.msi).Path
-          Start-Process msiexec -ArgumentList "/i `"$next`" /l*v i2.log"
-          1..5 | ForEach-Object { Start-Sleep 2; Shot "update-$_" }
-          "running: " + ((Get-Process Glint, msiexec -ErrorAction SilentlyContinue | ForEach-Object { "$($_.Name) $($_.Id)" }) -join ',')
-          Select-String -Path i1.log, i2.log -Pattern 'RESTART MANAGER|Restart Manager|ALLUSERS|MSIINSTALLPERUSER|ProductState|INSTALLFOLDER =|WIX_UPGRADE|return value 3|OpenGlint|UILevel' | ForEach-Object Line | Select-Object -Unique -First 70
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: always()
-        with:
-          name: probe
-          path: |
-            shots
-            *.log
-          retention-days: 3
+          function Glint { (Get-Process Glint -ErrorAction SilentlyContinue | ForEach-Object { "$($_.Id) $($_.MainModule.FileVersionInfo.FileVersion)" }) -join ',' }
+          Invoke-WebRequest https://github.com/blaineam/Glint/releases/download/v1.9.1/Glint-windows-x64.exe -OutFile old.exe
+          Start-Process .\old.exe -ArgumentList --install; Start-Sleep 4
+          foreach ($d in 'dist', 'dist-next') {
+            "== $d, opened by hand while running: $(Glint)"
+            $m = Start-Process msiexec -ArgumentList "/i `"$((Resolve-Path g\$d\Glint-windows-x64.msi).Path)`" /l*v $d.log" -PassThru
+            Start-Sleep 6; Dump
+            $m.Refresh(); if ($m.MainWindowHandle -ne 0) { $A::FromHandle($m.MainWindowHandle).SetFocus(); [System.Windows.Forms.SendKeys]::SendWait('{ENTER}') }
+            Start-Sleep 8; Dump
+            "ended: $($m.HasExited) code $($m.ExitCode); running: $(Glint)"
+          }
