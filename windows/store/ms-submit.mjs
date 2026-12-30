@@ -22,7 +22,7 @@ if (!bundle || !statSync(bundle).isFile()) throw new Error('use: ms-submit.mjs <
 
 // Listing language → the Store API's language code.
 const API = { 'en-us': 'en-us', 'de-de': 'de', 'es-es': 'es', 'fr-fr': 'fr', 'it-it': 'it', 'ja-jp': 'ja', 'ko-kr': 'ko', 'pt-br': 'pt-br', 'zh-hans': 'zh-cn' };
-const NOTES = `Glint is a free, open-source utility that lives in the notification area and sends DDC/CI commands to external monitors so the keyboard's brightness and volume keys control them. It is a desktop (full trust) app because it installs a low-level keyboard hook to catch the media keys and talks to monitors through the display driver and WMI as the signed-in user: no administrator rights, no drivers and no background service are needed. Launch at login is a StartupTask that starts disabled. Glint makes no network connections. There is no account, no ads and no analytics. Source: https://github.com/blaineam/Glint`;
+const NOTES = `Glint is a free, open-source utility that lives in the notification area and sends DDC/CI commands to external monitors so the keyboard's brightness and volume keys control them. It is a desktop (full trust) app because it registers the volume keys as global hotkeys, reads brightness keys through raw input (the media-key page only) and talks to monitors through the display driver and WMI as the signed-in user: no administrator rights, no drivers and no background service are needed. Launch at login is a StartupTask that starts disabled. Glint makes no network connections. There is no account, no ads and no analytics. Source: https://github.com/blaineam/Glint`;
 
 const ms = (args) => {
   const r = spawnSync('msstore', args, { encoding: 'utf8', maxBuffer: 512 * 1024 * 1024 });
