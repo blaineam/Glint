@@ -159,9 +159,10 @@ jobs:
             **Notarized by Apple** — safe to run on any Mac.
 
             ### Install on Windows 10/11 (no admin needed)
-            1. Download `Glint-windows-x64.exe` (most PCs) or `Glint-windows-arm64.exe` (Snapdragon/ARM PCs) below
-            2. Run it. The exe isn't code-signed yet, so SmartScreen may warn: choose **More info → Run anyway**
-            3. Choose **Yes** to install it for your user (Start menu, starts at login, uninstall from Settings › Apps), or **No** to keep it portable. Running a newer exe later offers to update the installed copy.
+            1. Download `Glint-windows-x64.msi` (most PCs) or `Glint-windows-arm64.msi` (Snapdragon/ARM PCs) below
+            2. Open it. Glint installs for your user, opens in the tray and starts when you sign in; uninstall it from Settings › Apps. A newer .msi updates it and keeps your settings, also if you have Glint 1.8 or 1.9.
+
+            Prefer not to install? `Glint-windows-x64.exe` and `Glint-windows-arm64.exe` are the same app, portable. The downloads aren't code-signed yet, so Windows may ask before opening them. The [Microsoft Store](https://apps.microsoft.com/detail/9P1FWJFH6063) version is signed by Microsoft. For security reviews and managed PCs, see [SECURITY-REVIEW.md](../../blob/main/SECURITY-REVIEW.md).
 
             Glint lives in the tray. Brightness: your keyboard's brightness keys, or **Ctrl+Alt+Page Up / Page Down** (changeable in the tray menu). Click the tray icon for sliders, right-click for settings. Volume keys drive your monitor's speakers when Windows plays through it.
 
@@ -182,12 +183,21 @@ jobs:
     # After the Mac job so the GitHub Release already exists; this only attaches assets.
     needs: build
     runs-on: windows-latest
+    permissions:
+      contents: write
+      actions: read # SignPath reads the unsigned files from this run
     defaults:
       run:
         working-directory: windows
         shell: bash
+    env:
+      # Set once the repository has a SignPath project (SIGNING.md). Without it the files are
+      # released unsigned, exactly as built.
+      SIGNPATH_ORGANIZATION_ID: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Rust toolchain
         run: |
@@ -195,26 +205,78 @@ jobs:
           rustup default stable
           rustup target add x86_64-pc-windows-msvc aarch64-pc-windows-msvc
 
+      - name: Version
+        run: echo "GLINT_VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+
       - name: Test
         run: cargo test --locked --target x86_64-pc-windows-msvc
 
       - name: Build x64 + ARM64
         run: |
-          export GLINT_VERSION="${GITHUB_REF_NAME#v}"
           cargo build --release --locked --target x86_64-pc-windows-msvc
           cargo build --release --locked --target aarch64-pc-windows-msvc
-          mkdir -p ../dist
-          cp target/x86_64-pc-windows-msvc/release/Glint.exe ../dist/Glint-windows-x64.exe
-          cp target/aarch64-pc-windows-msvc/release/Glint.exe ../dist/Glint-windows-arm64.exe
-          (cd ../dist && sha256sum Glint-windows-*.exe > Glint-windows-SHA256SUMS.txt && cat Glint-windows-SHA256SUMS.txt)
+
+      - name: SBOM tool
+        uses: taiki-e/install-action@8ec25d6ca4de8cb6c8261af8377a9b9bab4fa112 # v2
+        with:
+          tool: cargo-cyclonedx
+
+      - name: Package
+        shell: pwsh
+        run: installer/build.ps1 -Version "$($env:GITHUB_REF_NAME -replace '^v')" -OutDir ../dist
+
+      - name: Install, update, use and uninstall
+        shell: pwsh
+        run: installer/test.ps1 -Dist ../dist -Version "$($env:GITHUB_REF_NAME -replace '^v')"
+
+      # Signing goes here: everything before it makes the unsigned files, everything after it only
+      # sums up and uploads what is in dist/. Another signing service would replace these two steps.
+      - name: Hand the unsigned files to SignPath
+        if: env.SIGNPATH_ORGANIZATION_ID != ''
+        id: unsigned
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: Glint-windows-unsigned
+          path: |
+            dist/Glint-windows-*.exe
+            dist/Glint-windows-*.msi
+          retention-days: 7
+
+      - name: Sign
+        if: env.SIGNPATH_ORGANIZATION_ID != ''
+        uses: signpath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # v3.3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: glint
+          signing-policy-slug: release-signing
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          output-artifact-directory: dist
+          # A person approves each signing request in SignPath.
+          wait-for-completion-timeout-in-seconds: 14400
+          parameters: |
+            version: "${{ env.GLINT_VERSION }}"
+
+      - name: Check the signatures
+        if: env.SIGNPATH_ORGANIZATION_ID != ''
+        shell: pwsh
+        run: |
+          Get-ChildItem ../dist/Glint-windows-*.exe, ../dist/Glint-windows-*.msi | Get-AuthenticodeSignature | ForEach-Object {
+            "$($_.Status)  $(Split-Path -Leaf $_.Path)  $($_.SignerCertificate.Subject)"
+            if ($_.Status -ne 'Valid') { throw "$($_.Path) is not signed" }
+          }
+
+      - name: Checksums
+        run: |
+          cd ../dist
+          sha256sum Glint-windows-*.exe Glint-windows-*.msi Glint-windows-symbols.zip Glint-windows-sbom.cdx.json > Glint-windows-SHA256SUMS.txt
+          cat Glint-windows-SHA256SUMS.txt
 
       - name: Attach to the GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release upload "$GITHUB_REF_NAME" \
-            ../dist/Glint-windows-x64.exe ../dist/Glint-windows-arm64.exe ../dist/Glint-windows-SHA256SUMS.txt \
-            --clobber --repo "$GITHUB_REPOSITORY"
+          gh release upload "$GITHUB_REF_NAME" ../dist/Glint-windows-* --clobber --repo "$GITHUB_REPOSITORY"
 
   linux:
     name: Linux build
@@ -233,7 +295,7 @@ jobs:
       - name: Build tools
         uses: taiki-e/install-action@8ec25d6ca4de8cb6c8261af8377a9b9bab4fa112 # v2
         with:
-          tool: cargo-zigbuild,cargo-deb,cargo-generate-rpm
+          tool: cargo-zigbuild,cargo-deb,cargo-generate-rpm,cargo-cyclonedx
 
       - name: Zig (cross linker)
         run: pip install ziglang
@@ -246,6 +308,16 @@ jobs:
       - name: Build and package
         working-directory: linux
         run: packaging/build-release.sh "${GITHUB_REF_NAME#v}" ../dist
+
+      # Does nothing until the repository has a key (SIGNING.md).
+      - name: Sign
+        working-directory: linux
+        env:
+          GLINT_GPG_KEY: ${{ secrets.GLINT_GPG_KEY }}
+          GLINT_GPG_PASSPHRASE: ${{ secrets.GLINT_GPG_PASSPHRASE }}
+        run: |
+          if [ -n "$GLINT_GPG_KEY" ]; then sudo apt-get install -y -qq rpm; fi
+          packaging/sign.sh ../dist
 
       - name: Attach to the GitHub Release
         env:

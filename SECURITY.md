@@ -24,13 +24,17 @@ personal data, passwords and keys out of the report; made-up examples are plenty
 - **Key interception:** the event tap that catches media keys, and anything that lets other software abuse it or read your typing.
 - **Display talking (DDC/CI):** the code that sends commands to monitors. Look for ways to send commands you did not ask for, or to hang or damage a display.
 - **Permissions:** anything that uses Accessibility or other access beyond what the feature needs.
-- **Install and update paths:** the Mac app, the Windows MSIX package and the Linux packages, and anything that could make you run code that is not ours.
+- **Install and update paths:** the Mac app, the Windows installer and MSIX package, and the Linux packages, and anything that could make you run code that is not ours.
 - **Privacy:** Glint should send nothing off your computer. Anything that does is a bug.
 
 ## What is not in scope
 
 - Someone who already has full control of your Mac or your user account.
 - Monitors that ignore DDC commands; those are welcome as ordinary issues.
+
+## Reviewing Glint for your organization
+
+[SECURITY-REVIEW.md](SECURITY-REVIEW.md) lists what Glint accesses on each system and how to check it.
 
 ## Supported versions
 

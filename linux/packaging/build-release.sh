@@ -21,4 +21,10 @@ for t in x86_64-unknown-linux-musl aarch64-unknown-linux-musl armv7-unknown-linu
     cp "target/$t/release/glint" packaging/install.sh packaging/glint.service packaging/glint.desktop res/glint.png ../LICENSE "$stage/"
     tar -C "$(dirname "$stage")" -czf "$out/glint-linux-$arch.tar.gz" "glint-linux-$arch"
 done
+# Every library in the binary (CycloneDX), for people who review what they install.
+if command -v cargo-cyclonedx > /dev/null; then
+    cargo cyclonedx --format json --target x86_64-unknown-linux-musl --override-filename glint-sbom
+    mv glint-sbom.json "$out/glint-linux-sbom.cdx.json"
+    rm -f ../core/glint-sbom.json
+fi
 (cd "$out" && sha256sum glint* > Glint-linux-SHA256SUMS.txt && cat Glint-linux-SHA256SUMS.txt)

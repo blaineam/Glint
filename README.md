@@ -62,9 +62,16 @@ v1.4.3.
 
 ### Windows 10 / 11 (preview, no admin needed)
 
-Get it from the [Microsoft Store](https://apps.microsoft.com/detail/9P1FWJFH6063), which keeps it up to date, or download `Glint-windows-x64.exe` (or `Glint-windows-arm64.exe` for Snapdragon/ARM PCs) from [Releases](../../releases) and run it. The exe isn't code-signed yet, so SmartScreen may ask: choose **More info → Run anyway**.
+Get it from the [Microsoft Store](https://apps.microsoft.com/detail/9P1FWJFH6063), which keeps it up to date, or from [Releases](../../releases):
 
-On first run Glint offers to **install itself for your user**, with no admin rights: it's copied to `%LOCALAPPDATA%\Programs\Glint`, added to the Start menu and to **Settings › Apps** (uninstall it there like any app), and starts at login. Running a newer downloaded exe later offers to update the installed copy. Choose *No* to keep it portable; the tray menu's *Install Glint…* installs it whenever you like. For scripts: `Glint.exe --install`, `--uninstall [--quiet]`, `--portable`.
+| You want | Download |
+|---|---|
+| To install it | `Glint-windows-x64.msi` (or `Glint-windows-arm64.msi` for Snapdragon/ARM PCs) |
+| To run it from any folder, without installing | `Glint-windows-x64.exe` (or `Glint-windows-arm64.exe`) |
+
+The installer needs no admin rights: it installs for your user, adds Glint to the Start menu and to **Settings › Apps** (uninstall it there like any app) and starts it at login, which the tray menu can turn off. A newer `.msi` updates Glint and keeps your settings. It also takes over from Glint 1.8 and 1.9, whose exe installed itself; version 1.9.1 is the last one that did, and has no `.msi`. These downloads aren't code-signed yet, so Windows may ask before opening them.
+
+For managed PCs and security reviews, [SECURITY-REVIEW.md](SECURITY-REVIEW.md) lists everything Glint uses and leaves on a PC, with silent, offline and all-users installs.
 
 Glint for Windows lives in the tray and has the Mac app's controls:
 
@@ -77,7 +84,7 @@ Glint for Windows lives in the tray and has the Mac app's controls:
 
 If your keyboard's brightness keys also bring up Windows' own brightness indicator, switch the keyboard's Fn-lock so the top row sends F1/F2 and pick *F1 / F2* as the brightness hotkeys: Windows then never sees a brightness key. Windows has no setting to hide its indicator.
 
-Settings live in `HKCU\Software\wemiller\Glint`; launch at login uses your per-user Run key. Known limits: keys aren't caught while an app running as administrator is focused (Windows doesn't let standard-user hooks see those), and some KVMs and docks don't pass DDC/CI through.
+Settings live in `HKCU\Software\wemiller\Glint`; launch at login uses your per-user Run key. Known limits: if another app already uses the volume keys as its own hotkeys, it keeps them (the menu says so), and some KVMs and docks don't pass DDC/CI through.
 
 Build it yourself with Rust: `cd windows && cargo build --release`.
 
@@ -294,6 +301,10 @@ Effectively zero when idle. Glint uses a `CGEventTap` which is interrupt-driven 
 </details>
 
 ---
+
+## 🔏 Code signing policy
+
+The Mac app is notarized by Apple and the Microsoft Store version is signed by Microsoft. The other downloads aren't signed yet. [SIGNING.md](SIGNING.md#code-signing-policy) says what gets signed, who approves it, and how to check a download.
 
 ## 📄 License
 

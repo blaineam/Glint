@@ -40,7 +40,7 @@ jobs:
       - name: Build tools
         uses: taiki-e/install-action@8ec25d6ca4de8cb6c8261af8377a9b9bab4fa112 # v2
         with:
-          tool: cargo-zigbuild,cargo-deb,cargo-generate-rpm
+          tool: cargo-zigbuild,cargo-deb,cargo-generate-rpm,cargo-cyclonedx
 
       - name: Zig (cross linker)
         run: pip install ziglang
@@ -96,6 +96,21 @@ jobs:
           set -e
           docker run --rm -v "$PWD/dist:/d:ro" ubuntu:24.04 sh -c 'apt-get -qq update >/dev/null && apt-get -qq install -y /d/glint_*_amd64.deb >/dev/null && glint --version && test -f /usr/lib/udev/rules.d/60-glint.rules && test -f /usr/lib/systemd/user/glint.service'
           docker run --rm -v "$PWD/dist:/d:ro" rockylinux:8 sh -c 'rpm -i /d/glint-*.x86_64.rpm && glint --version && test -f /usr/lib/udev/rules.d/60-glint.rules'
+
+      # The release's signing step, tried on a copy with a key made here and thrown away.
+      - name: Signing works with a key and is skipped without one
+        run: |
+          set -e
+          sudo apt-get install -y -qq rpm
+          linux/packaging/sign.sh dist | grep -q 'stay unsigned'
+          cp -r dist "$RUNNER_TEMP/signed"
+          export GNUPGHOME="$RUNNER_TEMP/throwaway"
+          mkdir -m 700 "$GNUPGHOME"
+          gpg --batch --quiet --pinentry-mode loopback --passphrase try --quick-generate-key 'Glint CI test' rsa3072 sign 1d
+          GLINT_GPG_KEY=$(gpg --batch --pinentry-mode loopback --passphrase try --armor --export-secret-keys)
+          export GLINT_GPG_KEY GLINT_GPG_PASSPHRASE=try
+          linux/packaging/sign.sh "$RUNNER_TEMP/signed"
+          (cd "$RUNNER_TEMP/signed" && sha256sum --check --quiet Glint-linux-SHA256SUMS.txt)
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:

@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "X.Y.Z (stamped into project.yml if not already)"
+        description: "X.Y.Z (stamped into project.yml and the Cargo files if not already)"
         required: true
       rc:
         description: "RC number — leave empty for a full release"
@@ -41,7 +41,15 @@ jobs:
           import re
           p='project.yml'; s=open(p).read()
           s=re.sub(r'CFBundleShortVersionString: "[0-9.]+"', f'CFBundleShortVersionString: "$V"', s)
-          open(p,'w').write(s); print("stamped $V")
+          open(p,'w').write(s)
+          # The Windows and Linux apps carry the same number (their release builds take it from the tag).
+          for d in ('windows','linux'):
+              for p in (f'{d}/Cargo.toml', f'{d}/Cargo.lock'):
+                  s=open(p).read()
+                  s,n=re.subn(r'(name = "glint"\nversion = )"[0-9.]+"', r'\g<1>"$V"', s, count=1)
+                  assert n==1, p
+                  open(p,'w').write(s)
+          print("stamped $V")
           PY
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"

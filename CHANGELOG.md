@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+This release is about Glint for Windows behaving like the ordinary, inspectable app it is, with fewer antivirus false alarms. The Mac and Linux apps work as before.
+
+### Added
+- **Windows: a normal installer.** `Glint-windows-x64.msi` (and `-arm64`) installs Glint for your user without admin rights, updates it, and removes it from **Settings › Apps**, all done by Windows itself. It takes over from Glint 1.8 and 1.9 and keeps your settings. Administrators can install it for everyone, silently and offline.
+- **For security reviewers:** [SECURITY-REVIEW.md](SECURITY-REVIEW.md) lists everything Glint uses on each system. Releases now come with debug symbols and a list of every library (SBOM).
+
+### Changed
+- **Windows: `Glint-windows-x64.exe` is now portable only.** It no longer copies, updates or deletes itself, and `--install` and `--uninstall` are gone: use the `.msi`.
+- **Windows: no keyboard hook.** The volume keys are ordinary hotkeys that Glint holds only while it needs them, and it stops listening for brightness keys when *Intercept brightness keys* is off. If another app already uses the volume keys, the menu says so.
+
+### Fixed
+- **Windows: Glint didn't start on a PC without Microsoft's Visual C++ runtime.** It no longer needs it.
+- **Windows:** the exe's numeric version said 1.7.0 whatever the release.
+- **Windows:** trying a second copy of Glint no longer points launch at login at that copy.
+
 ## v1.9.1
 
 ### Added

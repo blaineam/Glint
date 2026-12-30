@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  What SignPath signs in a Glint release: our own Glint.exe, alone and inside the installer, and the
+  installer itself. Files whose version information isn't exactly ours are refused. Used only once
+  the repository has a SignPath project; see SIGNING.md.
+-->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters>
+    <parameter name="version" required="true" />
+  </parameters>
+  <zip-file>
+    <pe-file-set product-name="Glint" company-name="Blaine Miller" product-version="${version}">
+      <include path="Glint-windows-x64.exe" />
+      <include path="Glint-windows-arm64.exe" />
+      <for-each>
+        <authenticode-sign description="Glint" description-url="https://github.com/blaineam/Glint" />
+      </for-each>
+    </pe-file-set>
+    <msi-file-set subject="Glint" author="Blaine Miller">
+      <include path="Glint-windows-x64.msi" />
+      <include path="Glint-windows-arm64.msi" />
+      <for-each>
+        <pe-file path="**/Glint.exe" product-name="Glint" company-name="Blaine Miller" product-version="${version}">
+          <authenticode-sign description="Glint" description-url="https://github.com/blaineam/Glint" />
+        </pe-file>
+        <authenticode-sign description="Glint" description-url="https://github.com/blaineam/Glint" />
+      </for-each>
+    </msi-file-set>
+  </zip-file>
+</artifact-configuration>
