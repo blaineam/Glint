@@ -44,7 +44,7 @@ targets:
         CFBundleName: Glint
         CFBundleIconName: AppIcon
         CFBundleShortVersionString: "1.9.1"
-        CFBundleVersion: "24"
+        CFBundleVersion: "25"
         LSUIElement: true
         NSHumanReadableCopyright: "Copyright © 2026 Blaine Miller. MIT License."
         LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v1.10.0
+
 This release is about Glint for Windows behaving like the ordinary, inspectable app it is, with fewer antivirus false alarms. The Mac and Linux apps work as before.
 
 ### Added
