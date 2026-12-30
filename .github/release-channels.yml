@@ -1,0 +1,16 @@
+# Where each release tag of this repository may go. The rule: a plain tag is for everyone, an rc is for testers only.
+# .github/workflows/release-rule.yml plays both kinds against the real workflows and fails when a tester tag reaches
+# anything marked "everyone", when a plain tag misses one, or when something is sent to a place not listed here.
+repository: blaineam/Glint
+version: { file: project.yml, match: 'CFBundleShortVersionString: "([\d.]+)"' }
+files:
+  "release/windows": [dist/Glint-windows-x64.msi]
+  "release/linux": [dist/glint-linux-x86_64.tar.gz]
+build_steps:
+  - "release/linux: Build and package"
+tags:
+  - prefix: v
+    destinations:
+      - { name: GitHub pre-release, who: testers, match: '^uses softprops/action-gh-release .*prerelease=true make_latest=false' }
+      - { name: GitHub release, who: everyone, match: '^uses softprops/action-gh-release .*prerelease=false make_latest=true' }
+      - { name: files for that release, who: testers, match: '^gh release upload v' }

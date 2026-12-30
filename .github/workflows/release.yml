@@ -1,5 +1,10 @@
 name: Build & Release
 
+# The tag decides who gets a version, by the rule every app shares (blaineam/ark, release/):
+#   vX.Y.Z       -> everyone: the GitHub release marked Latest
+#   vX.Y.Z-rc.N  -> testers only: a GitHub pre-release, never Latest
+# Any other tag, and a run by hand from a branch, releases nothing.
+
 on:
   push:
     tags:
@@ -10,8 +15,22 @@ permissions:
   contents: write
 
 jobs:
+  channel:
+    name: Who gets this version
+    runs-on: ubuntu-latest
+    permissions: {}
+    outputs:
+      release: ${{ steps.c.outputs.release }}
+      prerelease: ${{ steps.c.outputs.prerelease }}
+      latest: ${{ steps.c.outputs.latest }}
+    steps:
+      - id: c
+        uses: blaineam/ark/release@2928728f403962702b1f021f1ba82784c17119c5 # release-tags
+
   build:
     name: Build, Sign & Notarize
+    needs: channel
+    if: needs.channel.outputs.release == 'true'
     runs-on: macos-26
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -176,7 +195,8 @@ jobs:
             _See [CHANGELOG](../../blob/main/CHANGELOG.md) for details._
           files: dist/Glint.dmg
           draft: false
-          prerelease: ${{ contains(github.ref, '-rc') }}
+          prerelease: ${{ needs.channel.outputs.prerelease == 'true' }}
+          make_latest: ${{ needs.channel.outputs.latest }}
 
   windows:
     name: Windows build
