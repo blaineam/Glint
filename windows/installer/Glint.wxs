@@ -57,6 +57,8 @@
               Directory="ProgramMenuFolder"
               WorkingDirectory="INSTALLFOLDER" />
           </File>
+          <!-- Also when Glint 1.8 or 1.9 had made it. Windows only removes an empty folder. -->
+          <RemoveFolder Id="RemoveInstallFolder" On="uninstall" />
         </Component>
 
         <!-- Launch at login, as the tray menu's own setting writes it. An update keeps the choice

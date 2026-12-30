@@ -27,6 +27,7 @@ function Check($what, $ok) {
     Write-Host "        running: $((Glints | ForEach-Object { "$($_.Id) $($_.Path)" }) -join ', ')"
     Write-Host "        apps: $(Entries | ForEach-Object { "$($_.PSChildName) $($_.DisplayVersion)" })"
     Write-Host "        login: $(LoginEntry); exe there: $(Test-Path $installed); shortcut: $(Test-Path $shortcut)"
+    if (Test-Path (Split-Path $installed)) { Write-Host "        folder: $(Get-ChildItem -Force (Split-Path $installed) | ForEach-Object Name)" }
     if (Test-Path $logFile) { Get-Content $logFile -Tail 12 | ForEach-Object { Write-Host "        | $_" } }
 }
 # What Settings > Apps lists. Windows Installer files a package under HKCU, or under HKLM when an
@@ -186,6 +187,10 @@ New-Item -ItemType Directory -Force $shared | Out-Null
 Copy-Item $msi $shared
 icacls $shared /grant "${name}:(OI)(CI)M" | Out-Null
 $theirs = "$env:SystemDrive\Users\$name\AppData\Local\Programs\Glint"
+# Windows Server, which CI runs on, forbids this by default. Windows 10 and 11 allow it: do as they do.
+$policy = 'HKLM:\Software\Policies\Microsoft\Windows\Installer'
+if (-not (Test-Path $policy)) { New-Item $policy | Out-Null }
+Set-ItemProperty $policy DisableMSI 0 -Type DWord
 foreach ($step in '/i', '/x') {
     $p = Start-Process msiexec -Credential $who -LoadUserProfile -WorkingDirectory $shared -PassThru -ArgumentList "$step `"$shared\Glint-windows-x64.msi`" /qn /l*v `"$shared\log.txt`""
     $done = $p.WaitForExit(60000)
@@ -193,6 +198,7 @@ foreach ($step in '/i', '/x') {
     if ($step -eq '/i') { Check 'Glint is in their folder' (Test-Path "$theirs\Glint.exe") } else { Check 'and gone again' (-not (Test-Path $theirs)) }
     if (-not $done -or $p.ExitCode) { Get-Content "$shared\log.txt" -Tail 40 -ErrorAction SilentlyContinue | Write-Host }
 }
+Remove-ItemProperty $policy DisableMSI
 Remove-LocalUser $name
 
 if ($script:failed) { throw "$($script:failed) checks failed" }
