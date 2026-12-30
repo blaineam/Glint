@@ -32,10 +32,16 @@ function WaitFor($seconds, [scriptblock]$test) {
     return [bool](& $test)
 }
 function Glints { @(Get-Process Glint -ErrorAction SilentlyContinue) }
+# Not Start-Process -Wait: that also waits for everything the program leaves running.
+function Run($file, $arguments) {
+    $p = Start-Process $file -ArgumentList $arguments -PassThru
+    if (-not $p.WaitForExit(120000)) { throw "$file $arguments is still running after two minutes" }
+    $p.ExitCode
+}
 function Msi($arguments) {
     $log = "$env:TEMP\glint-msi.log"
-    $p = Start-Process msiexec -ArgumentList "$arguments /l*v `"$log`"" -Wait -PassThru
-    if ($p.ExitCode) { Get-Content $log -Tail 60 | Write-Host; throw "msiexec $arguments ended with $($p.ExitCode)" }
+    $code = Run msiexec "$arguments /l*v `"$log`""
+    if ($code) { Get-Content $log -Tail 60 | Write-Host; throw "msiexec $arguments ended with $code" }
 }
 
 Add-Type -Namespace Glint -Name Native -MemberDefinition @'
@@ -84,7 +90,7 @@ foreach ($dll in 'ws2_32', 'wininet', 'winhttp', 'urlmon', 'dnsapi', 'VCRUNTIME'
 }
 
 Write-Host "== Portable: runs where it is and installs nothing"
-$p = Start-Process $portable -PassThru
+Start-Process $portable
 Check 'runs' (WaitFor 15 { (Log) -match "started v$([regex]::Escape($Version))" })
 Start-Sleep 1
 Check 'no copy, no Start menu entry, no login entry' (-not (Test-Path $installed) -and -not (Test-Path $shortcut) -and -not (LoginEntry))
@@ -93,8 +99,7 @@ Check 'holds the volume keys' ((NewestLog) -match 'volume keys held by Glint' -a
 Check 'listens for brightness keys' ((NewestLog) -match 'raw input\): listening')
 Quit
 Check 'quits when asked, and gives the volume keys back' (-not (Glints) -and (KeyIsFree $VolumeUp))
-$old = Start-Process $portable -ArgumentList '--install' -PassThru -Wait
-Check '--install is refused and installs nothing' ($old.ExitCode -eq 2 -and -not (Test-Path $installed))
+Check '--install is refused and installs nothing' ((Run $portable '--install') -eq 2 -and -not (Test-Path $installed))
 
 Write-Host "== Settings decide what Glint listens to"
 Set-ItemProperty $settings RouteVolume 0
@@ -113,7 +118,7 @@ Write-Host "== Taking over from Glint 1.9.1, which installed itself"
 $old = "$env:TEMP\Glint-1.9.1.exe"
 Invoke-WebRequest https://github.com/blaineam/Glint/releases/download/v1.9.1/Glint-windows-x64.exe -OutFile $old
 if ((Get-FileHash $old).Hash -ne '45C66729FE8F59E7AC3D673D471E06F3463FC62E9341B140241EC040B188A631') { throw 'not the released 1.9.1' }
-Start-Process $old -ArgumentList '--install' -Wait
+[void](Run $old '--install')
 Check '1.9.1 installed itself and runs' ((WaitFor 15 { Glints }) -and (Test-Path $selfInstalled) -and (Test-Path $installed))
 Set-ItemProperty $settings BrightnessStep 1000
 Set-ItemProperty $settings DebugLogging 1

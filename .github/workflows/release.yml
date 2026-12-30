@@ -226,6 +226,7 @@ jobs:
         run: installer/build.ps1 -Version "$($env:GITHUB_REF_NAME -replace '^v')" -OutDir ../dist
 
       - name: Install, update, use and uninstall
+        timeout-minutes: 10
         shell: pwsh
         run: installer/test.ps1 -Dist ../dist -Version "$($env:GITHUB_REF_NAME -replace '^v')"
 

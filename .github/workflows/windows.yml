@@ -71,6 +71,7 @@ jobs:
           "VERSION=$version" >> $env:GITHUB_ENV
 
       - name: Install, update, use and uninstall
+        timeout-minutes: 10
         shell: pwsh
         run: installer/test.ps1 -Dist ../dist -Next ../dist-next -Version $env:VERSION
 
