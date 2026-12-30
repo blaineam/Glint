@@ -37,7 +37,8 @@ function WaitFor($seconds, [scriptblock]$test) {
     for ($i = 0; $i -lt $seconds * 4; $i++) { if (& $test) { return $true }; Start-Sleep -Milliseconds 250 }
     return [bool](& $test)
 }
-function Glints { @(Get-Process Glint -ErrorAction SilentlyContinue) }
+# The portable exe keeps its download name.
+function Glints { Get-Process Glint, Glint-windows-x64, Glint-1.9.1 -ErrorAction SilentlyContinue }
 # Not Start-Process -Wait: that also waits for everything the program leaves running.
 function Run($file, $arguments) {
     $p = Start-Process $file -ArgumentList $arguments -PassThru
@@ -129,10 +130,11 @@ Check '1.9.1 installed itself and runs' ((WaitFor 15 { Glints }) -and (Test-Path
 Set-ItemProperty $settings BrightnessStep 1000
 Set-ItemProperty $settings DebugLogging 1
 Start-Sleep 2
+$started = Get-Date
 Msi "/i `"$msi`" /qn"
 Check "$Version replaced it" ((Get-Item $installed).VersionInfo.FileVersion -eq $Version)
-Check 'the old Glint was closed' (-not (Glints | Where-Object { $_.MainModule.FileVersionInfo.FileVersion -eq '1.9.1' }))
-Check 'one entry in Settings > Apps, the new one' ((Entries HKCU).Count -eq 1 -and (Entries HKCU).DisplayVersion -eq $number -and -not (Test-Path $selfInstalled))
+Check 'the old Glint was closed' (-not (Glints | Where-Object { $_.StartTime -lt $started }))
+Check 'one entry in Settings > Apps, the new one' (@(Entries HKCU).Count -eq 1 -and (Entries HKCU).DisplayVersion -eq $number -and -not (Test-Path $selfInstalled))
 Check 'settings kept' ((Get-ItemProperty $settings).BrightnessStep -eq 1000)
 Check 'Start menu entry and login entry' ((Test-Path $shortcut) -and (LoginEntry) -eq "`"$installed`" --background")
 
@@ -149,13 +151,14 @@ if ($Next) {
     Remove-ItemProperty $run Glint
     $before = (Glints).Id
     Msi "/i `"$((Resolve-Path $Next).Path)\Glint-windows-x64.msi`" /qn"
-    Check 'updated' ((Test-Path $installed) -and (Entries HKCU).Count -eq 1)
+    Check 'updated' ((Test-Path $installed) -and @(Entries HKCU).Count -eq 1)
     Check 'launch at login stays off' (-not (LoginEntry))
     Check 'settings kept' ((Get-ItemProperty $settings).BrightnessStep -eq 1000)
-    Check 'Windows closed Glint and opened it again' (WaitFor 20 { $g = Glints; $g.Count -eq 1 -and $g[0].Id -ne $before })
+    Check 'Windows closed Glint and opened it again' (WaitFor 20 { $g = @(Glints); $g.Count -eq 1 -and $g[0].Id -ne $before })
 }
 
 Write-Host "== Uninstall while it runs"
+if (-not (Test-Path $run)) { New-Item $run | Out-Null }
 Set-ItemProperty $run Glint "`"$installed`" --background"
 $code = (Entries HKCU).PSChildName
 Msi "/x $code /qn"
@@ -166,7 +169,7 @@ Check 'settings and log are gone' (-not (Test-Path $settings) -and -not (Test-Pa
 Write-Host "== For everyone, by an administrator"
 Msi "/i `"$msi`" ALLUSERS=1 /qn"
 $everyone = "$env:ProgramFiles\Glint\Glint.exe"
-Check 'in Program Files and HKLM, nothing in this profile' ((Test-Path $everyone) -and (Entries HKLM).Count -eq 1 -and -not (Entries HKCU) -and -not (Test-Path $installed) -and -not (LoginEntry))
+Check 'in Program Files and HKLM, nothing in this profile' ((Test-Path $everyone) -and @(Entries HKLM).Count -eq 1 -and -not (Entries HKCU) -and -not (Test-Path $installed) -and -not (LoginEntry))
 Msi "/x $((Entries HKLM).PSChildName) /qn"
 Check 'gone again' (-not (Test-Path (Split-Path $everyone)) -and -not (Entries HKLM))
 
