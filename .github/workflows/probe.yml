@@ -10,42 +10,45 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Get the build
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh run download 52843900416 --repo "$GITHUB_REPOSITORY" --name Glint-windows --dir g
-      - name: Repack
-        shell: pwsh
-        working-directory: windows
+      - name: Does the app in front still get the volume key while Glint holds it
+        shell: powershell
         run: |
-          dotnet tool restore
-          foreach ($d in 'dist', 'dist-next') { dotnet wix build installer/Glint.wxs -arch x64 -d Version=1.10.0 -d "Exe=$PWD/../g/$d/Glint-windows-x64.exe" -bindpath installer -pdbtype none -out ../g/$d/Glint-windows-x64.msi }
-      - name: Test
-        if: always()
-        shell: pwsh
-        run: windows/installer/test.ps1 -Dist g/dist -Next g/dist-next -Version 1.10.0
-      - name: What a person sees
-        if: always()
-        shell: pwsh
-        run: |
-          Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms
-          $A = [System.Windows.Automation.AutomationElement]
-          function Dump {
-            foreach ($p in Get-Process msiexec -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0) {
-              $w = $A::FromHandle($p.MainWindowHandle)
-              $w.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition) | ForEach-Object { "   [$($_.Current.LocalizedControlType)] $($_.Current.Name)" }
+          Add-Type -ReferencedAssemblies System.Windows.Forms, System.Drawing -TypeDefinition @'
+          using System; using System.Runtime.InteropServices; using System.Windows.Forms;
+          public class Probe : Form {
+            public int Down, Command;
+            protected override void WndProc(ref Message m) {
+              if (m.Msg == 0x100 && (int)m.WParam == 0xAF) Down++;
+              if (m.Msg == 0x319) Command++;
+              base.WndProc(ref m);
             }
+            [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+            [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+            [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+            public string Try(byte mod) {
+              Down = 0; Command = 0; SetForegroundWindow(Handle); Pump();
+              if (mod != 0) keybd_event(mod, 0, 0, UIntPtr.Zero);
+              for (int i = 0; i < 3; i++) { keybd_event(0xAF, 0, 1, UIntPtr.Zero); keybd_event(0xAF, 0, 3, UIntPtr.Zero); Pump(); }
+              if (mod != 0) keybd_event(mod, 0, 2, UIntPtr.Zero);
+              Pump();
+              return "in front: " + (GetForegroundWindow() == Handle) + ", key presses seen: " + Down + ", volume commands seen: " + Command;
+            }
+            void Pump() { for (int i = 0; i < 20; i++) { Application.DoEvents(); System.Threading.Thread.Sleep(10); } }
           }
-          function Glint { (Get-Process Glint -ErrorAction SilentlyContinue | ForEach-Object { "$($_.Id) $($_.MainModule.FileVersionInfo.FileVersion)" }) -join ',' }
-          Invoke-WebRequest https://github.com/blaineam/Glint/releases/download/v1.9.1/Glint-windows-x64.exe -OutFile old.exe
-          Start-Process .\old.exe -ArgumentList --install; Start-Sleep 4
-          foreach ($d in 'dist', 'dist-next') {
-            "== $d, opened by hand while running: $(Glint)"
-            $m = Start-Process msiexec -ArgumentList "/i `"$((Resolve-Path g\$d\Glint-windows-x64.msi).Path)`" /l*v $d.log" -PassThru
-            Start-Sleep 6; Dump
-            $m.Refresh(); if ($m.MainWindowHandle -ne 0) { Add-Type -AssemblyName Microsoft.VisualBasic; try { [Microsoft.VisualBasic.Interaction]::AppActivate($m.Id) } catch { "$_" }; [System.Windows.Forms.SendKeys]::SendWait('{ENTER}') }
-            Start-Sleep 8; Dump
-            "ended: $($m.HasExited) code $($m.ExitCode); running: $(Glint)"
-          }
+          '@
+          $f = New-Object Probe; $f.Show(); $f.Activate()
+          New-Item HKCU:\Software\wemiller\Glint -Force | Out-Null
+          Set-ItemProperty HKCU:\Software\wemiller\Glint DebugLogging 1 -Type DWord
+          "without Glint:          $($f.Try(0))"
+          Start-Process g\dist\Glint-windows-x64.exe; Start-Sleep 3
+          "with Glint:             $($f.Try(0))"
+          "with Glint, Shift held: $($f.Try(0x10))"
+          "with Glint, Ctrl held:  $($f.Try(0x11))"
+          (Select-String -Path "$env:LOCALAPPDATA\Glint\glint.log" -Pattern 'volume key 0x').Count
+          Get-Process Glint-windows-x64 | Stop-Process; Start-Sleep 1
+          "after Glint:            $($f.Try(0))"
