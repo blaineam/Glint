@@ -21,7 +21,13 @@ $selfInstalled = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Glin
 $script:failed = 0
 
 function Check($what, $ok) {
-    if ($ok) { Write-Host "  ok    $what" } else { Write-Host "  FAIL  $what" -ForegroundColor Red; $script:failed++ }
+    if ($ok) { Write-Host "  ok    $what"; return }
+    $script:failed++
+    Write-Host "  FAIL  $what" -ForegroundColor Red
+    Write-Host "        running: $((Glints | ForEach-Object { "$($_.Id) $($_.Path)" }) -join ', ')"
+    Write-Host "        apps: $((Entries HKCU), (Entries HKLM) | ForEach-Object { "$($_.PSChildName) $($_.DisplayVersion)" })"
+    Write-Host "        login: $(LoginEntry); exe there: $(Test-Path $installed); shortcut: $(Test-Path $shortcut)"
+    if (Test-Path $logFile) { Get-Content $logFile -Tail 12 | ForEach-Object { Write-Host "        | $_" } }
 }
 function Entries($hive) {
     @(Get-ItemProperty "${hive}:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*" -ErrorAction SilentlyContinue | Where-Object DisplayName -eq 'Glint')
@@ -58,7 +64,7 @@ public static extern bool UnregisterHotKey(System.IntPtr hwnd, int id);
 '@
 $VolumeUp = 0xAF
 function Quit {
-    $w = [Glint.Native]::FindWindowW('GlintMainWindow', $null)
+    $w = [Glint.Native]::FindWindowW('GlintMainWindow', [NullString]::Value)
     if ($w -ne [IntPtr]::Zero) { [void][Glint.Native]::PostMessageW($w, 0x10, [IntPtr]::Zero, [IntPtr]::Zero) }
     [void](WaitFor 10 { -not (Glints) })
 }

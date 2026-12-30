@@ -70,6 +70,14 @@ jobs:
           installer/build.ps1 -Version $version -OutDir ../dist-next
           "VERSION=$version" >> $env:GITHUB_ENV
 
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: Glint-windows
+          path: |
+            dist/*
+            dist-next/*
+          retention-days: 14
+
       - name: Install, update, use and uninstall
         timeout-minutes: 10
         shell: pwsh
@@ -127,12 +135,6 @@ jobs:
           name: Glint-msix
           path: windows/msix-out/*.msix
           retention-days: 30
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: Glint-windows
-          path: dist/*
-          retention-days: 14
 
   # One bundle with both architectures: the file Partner Center takes.
   store-bundle:
