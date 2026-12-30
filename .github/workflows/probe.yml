@@ -16,11 +16,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh run download 52843900416 --repo "$GITHUB_REPOSITORY" --name Glint-windows --dir g
+      - name: Repack
+        shell: pwsh
+        working-directory: windows
+        run: |
+          dotnet tool restore
+          foreach ($d in 'dist', 'dist-next') { dotnet wix build installer/Glint.wxs -arch x64 -d Version=1.10.0 -d "Exe=$PWD/../g/$d/Glint-windows-x64.exe" -bindpath installer -pdbtype none -out ../g/$d/Glint-windows-x64.msi }
       - name: Test
         if: always()
         shell: pwsh
         run: windows/installer/test.ps1 -Dist g/dist -Next g/dist-next -Version 1.10.0
       - name: What a person sees
+        if: always()
         shell: pwsh
         run: |
           Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms
