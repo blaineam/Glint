@@ -1,7 +1,7 @@
 //! Running from a Windows package (the Microsoft Store's MSIX). Windows virtualises a packaged
 //! app's registry writes, so the HKCU Run key would do nothing: launch at login is the startup
 //! task declared in the package manifest (windows/msix/AppxManifest.xml). The Store also
-//! installs, updates and removes the app, so Glint's own installer stays out of the way.
+//! installs, updates and removes the app.
 
 use std::sync::Mutex;
 use std::time::{Duration, Instant};

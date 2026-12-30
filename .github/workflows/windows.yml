@@ -26,7 +26,8 @@ jobs:
       run:
         working-directory: windows
     env:
-      RUSTFLAGS: -D warnings
+      # RUSTFLAGS replaces the flags in .cargo/config.toml, so they are repeated here.
+      RUSTFLAGS: -D warnings -C target-feature=+crt-static
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -43,7 +44,9 @@ jobs:
         run: cargo fmt --check
 
       - name: Clippy
-        run: cargo clippy --locked --all-targets --target x86_64-pc-windows-msvc -- -D warnings
+        run: |
+          cargo clippy --locked --all-targets --target x86_64-pc-windows-msvc -- -D warnings
+          cargo clippy --locked --all-targets --features shots --target x86_64-pc-windows-msvc -- -D warnings
 
       - name: Test
         run: cargo test --locked --target x86_64-pc-windows-msvc
@@ -53,9 +56,27 @@ jobs:
           cargo build --release --locked --target x86_64-pc-windows-msvc
           cargo build --release --locked --target aarch64-pc-windows-msvc
 
-      - name: Report size
-        shell: bash
-        run: ls -l target/*/release/Glint.exe
+      - name: SBOM tool
+        uses: taiki-e/install-action@8ec25d6ca4de8cb6c8261af8377a9b9bab4fa112 # v2
+        with:
+          tool: cargo-cyclonedx
+
+      - name: Package as a release does
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path Cargo.toml -Pattern '^version\s*=\s*"([^"]+)"').Matches[0].Groups[1].Value
+          installer/build.ps1 -Version $version -OutDir ../dist
+          # The same version packaged a second time, to test an update.
+          installer/build.ps1 -Version $version -OutDir ../dist-next
+          "VERSION=$version" >> $env:GITHUB_ENV
+
+      - name: Install, update, use and uninstall
+        shell: pwsh
+        run: installer/test.ps1 -Dist ../dist -Next ../dist-next -Version $env:VERSION
+
+      - name: Scan with Microsoft Defender
+        shell: pwsh
+        run: installer/scan.ps1 -Path ../dist
 
       # The Microsoft Store package. The identity variables come from Partner Center; without
       # them it is packed with a development identity.
@@ -109,9 +130,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: Glint-windows
-          path: |
-            windows/target/x86_64-pc-windows-msvc/release/Glint.exe
-            windows/target/aarch64-pc-windows-msvc/release/Glint.exe
+          path: dist/*
           retention-days: 14
 
   # One bundle with both architectures: the file Partner Center takes.

@@ -1,7 +1,8 @@
 //! Store screenshots: `Glint.exe --shots <dir> [--lang <code>] [--dpi <n>]` draws the flyout and
 //! the on-screen indicator with made-up displays and writes them as PNGs, then exits. CI runs it
 //! once per language (the UI language is fixed per process); the compose step in windows/store
-//! lays the images out for the Microsoft Store.
+//! lays the images out for the Microsoft Store. Compiled only with the `shots` feature, which no
+//! released build has.
 
 use std::path::{Path, PathBuf};
 

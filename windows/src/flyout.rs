@@ -142,7 +142,8 @@ pub struct Flyout {
     current: Cell<Option<HWND>>,
 }
 
-// Where the store screenshots render the flyout, and at which DPI (see `shots`).
+// At which DPI the store screenshots render the flyout (see `shots`).
+#[cfg(feature = "shots")]
 thread_local! {
     pub static DPI_OVERRIDE: Cell<Option<u32>> = const { Cell::new(None) };
 }
@@ -170,6 +171,7 @@ impl Flyout {
     }
 
     /// The open flyout window, if any.
+    #[cfg(feature = "shots")]
     pub fn window(&self) -> Option<HWND> {
         self.current.get()
     }
@@ -189,6 +191,7 @@ impl Flyout {
             let _ = GetMonitorInfoW(hmon, &mut info);
             let (mut dpi, mut _dpi_y) = (96u32, 96u32);
             let _ = GetDpiForMonitor(hmon, MDT_EFFECTIVE_DPI, &mut dpi, &mut _dpi_y);
+            #[cfg(feature = "shots")]
             if let Some(d) = DPI_OVERRIDE.with(|d| d.get()) {
                 dpi = d;
             }

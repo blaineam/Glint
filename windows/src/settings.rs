@@ -10,7 +10,7 @@ use windows::Win32::System::Registry::{
 
 use crate::logic::{step_from_stored, step_to_stored, HotkeyScheme, Settings};
 
-const KEY: &str = r"Software\wemiller\Glint";
+pub const KEY: &str = r"Software\wemiller\Glint";
 const PREMUTE_KEY: &str = r"Software\wemiller\Glint\PreMuteVolume";
 const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 const RUN_VALUE: &str = "Glint";
@@ -181,15 +181,37 @@ pub fn set_launch_at_login(on: bool) {
     }
 }
 
-/// If the exe moved since launch-at-login was turned on, point the Run value at the new
-/// location so login keeps working.
+/// The exe a Run value starts: its quoted path, or everything before the first space.
+fn run_target(command: &str) -> &str {
+    match command.strip_prefix('"') {
+        Some(rest) => rest.split('"').next().unwrap_or(rest),
+        None => command.split(' ').next().unwrap_or(command),
+    }
+}
+
+/// If the exe was moved since launch-at-login was turned on, point the Run value at the new
+/// location so login keeps working. An entry whose exe still exists belongs to another copy
+/// (say, the installed one while a portable one is being tried) and is left alone.
 pub fn repair_launch_at_login() {
     if crate::package::is_packaged() {
         return;
     }
     if let (Some(v), Some(cmd)) = (get_string(RUN_KEY, RUN_VALUE), run_command()) {
-        if !v.eq_ignore_ascii_case(&cmd) && v.to_ascii_lowercase().contains("glint") {
+        let moved = !std::path::Path::new(run_target(&v)).exists();
+        if moved && v.to_ascii_lowercase().contains("glint") {
             set_string(RUN_KEY, RUN_VALUE, &cmd);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::run_target;
+
+    #[test]
+    fn run_target_finds_the_exe() {
+        assert_eq!(run_target(r#""C:\Program Files\Glint.exe" --background"#), r"C:\Program Files\Glint.exe");
+        assert_eq!(run_target(r"C:\Glint.exe --background"), r"C:\Glint.exe");
+        assert_eq!(run_target(""), "");
     }
 }

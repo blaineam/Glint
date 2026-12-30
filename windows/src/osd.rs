@@ -133,7 +133,10 @@ struct Rendered {
     mem: HDC,
     bmp: windows::Win32::Graphics::Gdi::HBITMAP,
     old: HGDIOBJ,
+    /// Read back only by the store screenshots.
+    #[cfg_attr(not(feature = "shots"), expect(dead_code))]
     pixels: *mut u32,
+    #[cfg_attr(not(feature = "shots"), expect(dead_code))]
     len: usize,
 }
 
@@ -251,6 +254,7 @@ fn render(kind: usize, percent: f64, scale: f64, w: i32, h: i32) -> Option<Rende
 }
 
 /// The pill as top-down BGRA pixels (premultiplied), for the store screenshots.
+#[cfg(feature = "shots")]
 pub fn snapshot(kind: usize, percent: f64, scale: f64) -> Option<(i32, i32, Vec<u32>)> {
     let w = (240.0 * scale).round() as i32;
     let h = (48.0 * scale).round() as i32;

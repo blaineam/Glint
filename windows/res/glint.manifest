@@ -4,7 +4,7 @@
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
     <security>
       <requestedPrivileges>
-        <!-- Glint never needs admin: DDC/CI, keyboard hooks, the tray and HKCU are all per-user. -->
+        <!-- Glint never needs admin: DDC/CI, hotkeys, the tray and HKCU are all per-user. -->
         <requestedExecutionLevel level="asInvoker" uiAccess="false" />
       </requestedPrivileges>
     </security>

@@ -1,0 +1,4 @@
+# Links Microsoft's C runtime into Glint.exe. Without this the exe needs VCRUNTIME140.dll, which a
+# freshly set up or offline Windows doesn't have.
+[target.'cfg(all(windows, target_env = "msvc"))']
+rustflags = ["-C", "target-feature=+crt-static"]

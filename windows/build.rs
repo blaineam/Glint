@@ -30,5 +30,19 @@ fn embed() {
     res.set("LegalCopyright", "MIT License");
     res.set("ProductVersion", &version);
     res.set("FileVersion", &version);
+    res.set("OriginalFilename", "Glint.exe");
+    res.set("InternalName", "Glint");
+    // The numeric version Windows Installer and inventory tools compare. "1.10.0-rc.1" is 1.10.0.0.
+    let number = version
+        .split('-')
+        .next()
+        .unwrap_or_default()
+        .split('.')
+        .map(|part| part.parse::<u16>().expect("GLINT_VERSION must be X.Y.Z or X.Y.Z-rc.N"))
+        .chain(std::iter::repeat(0))
+        .take(4)
+        .fold(0u64, |all, part| all << 16 | u64::from(part));
+    res.set_version_info(winresource::VersionInfo::FILEVERSION, number);
+    res.set_version_info(winresource::VersionInfo::PRODUCTVERSION, number);
     res.compile().expect("embedding Windows resources failed");
 }

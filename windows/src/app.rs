@@ -1,4 +1,9 @@
-//! UI thread: hidden window, message loop, tray menu, hotkeys and the keyboard hook.
+//! UI thread: hidden window, message loop, tray menu and hotkeys.
+//!
+//! Glint never sees what is typed. It asks Windows for exactly the keys it needs: ordinary
+//! global hotkeys (`RegisterHotKey`) for the volume keys and the brightness shortcut, and raw
+//! input limited to the media-key page for keyboards' own brightness keys (see `hidkeys`). Each
+//! is held only while the setting that needs it is on. There is no keyboard hook.
 
 use std::cell::{Cell, OnceCell, RefCell};
 use std::sync::mpsc::Sender;
@@ -14,20 +19,23 @@ use windows::Win32::System::Com::{
     CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_ALL, COINIT_APARTMENTTHREADED,
 };
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows::Win32::System::Recovery::{
+    RegisterApplicationRestart, RESTART_NO_CRASH, RESTART_NO_HANG, RESTART_NO_REBOOT,
+};
 use windows::Win32::System::Threading::CreateMutexW;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
-    RegisterHotKey, UnregisterHotKey, HOT_KEY_MODIFIERS, MOD_ALT, MOD_CONTROL, VK_F1, VK_F14, VK_F15, VK_F2, VK_NEXT,
-    VK_PRIOR, VK_VOLUME_DOWN, VK_VOLUME_MUTE, VK_VOLUME_UP,
+    RegisterHotKey, UnregisterHotKey, HOT_KEY_MODIFIERS, MOD_ALT, MOD_CONTROL, VIRTUAL_KEY, VK_F1, VK_F14, VK_F15,
+    VK_F2, VK_NEXT, VK_PRIOR, VK_VOLUME_DOWN, VK_VOLUME_MUTE, VK_VOLUME_UP,
 };
 use windows::Win32::UI::Shell::ShellExecuteW;
 use windows::Win32::UI::WindowsAndMessaging::{
-    AppendMenuW, CallNextHookEx, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyMenu, DestroyWindow,
-    DispatchMessageW, FindWindowW, GetCursorPos, GetMessageW, KillTimer, MessageBoxW, PostMessageW, PostQuitMessage,
-    RegisterClassW, RegisterWindowMessageW, SetForegroundWindow, SetTimer, SetWindowsHookExW, TrackPopupMenu,
-    TranslateMessage, UnhookWindowsHookEx, HMENU, IDOK, KBDLLHOOKSTRUCT, MB_ICONINFORMATION, MB_OKCANCEL, MF_CHECKED,
-    MF_GRAYED, MF_POPUP, MF_SEPARATOR, MF_STRING, MSG, SW_SHOWNORMAL, TPM_BOTTOMALIGN, TPM_RETURNCMD, TPM_RIGHTBUTTON,
-    WH_KEYBOARD_LL, WINDOW_EX_STYLE, WM_CONTEXTMENU, WM_DESTROY, WM_DEVICECHANGE, WM_DISPLAYCHANGE, WM_HOTKEY,
-    WM_INPUT, WM_KEYDOWN, WM_LBUTTONUP, WM_NULL, WM_POWERBROADCAST, WM_SYSKEYDOWN, WM_TIMER, WNDCLASSW, WS_OVERLAPPED,
+    AppendMenuW, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyMenu, DestroyWindow, DispatchMessageW,
+    FindWindowW, GetCursorPos, GetMessageW, KillTimer, MessageBoxW, PostMessageW, PostQuitMessage, RegisterClassW,
+    RegisterWindowMessageW, SetForegroundWindow, SetTimer, TrackPopupMenu, TranslateMessage, HMENU, IDOK,
+    MB_ICONINFORMATION, MB_OKCANCEL, MF_CHECKED, MF_GRAYED, MF_POPUP, MF_SEPARATOR, MF_STRING, MSG, SW_SHOWNORMAL,
+    TPM_BOTTOMALIGN, TPM_RETURNCMD, TPM_RIGHTBUTTON, WINDOW_EX_STYLE, WM_CONTEXTMENU, WM_DESTROY, WM_DEVICECHANGE,
+    WM_DISPLAYCHANGE, WM_ENDSESSION, WM_HOTKEY, WM_INPUT, WM_LBUTTONUP, WM_NULL, WM_POWERBROADCAST, WM_TIMER,
+    WNDCLASSW, WS_OVERLAPPED,
 };
 
 use crate::audio::Audio;
@@ -36,7 +44,6 @@ use crate::gdebug;
 use crate::glog;
 use crate::hidkeys;
 use crate::i18n::t;
-use crate::install;
 use crate::logic::{self, Direction, HotkeyScheme, Settings, STEP_OPTIONS};
 use crate::osd::Osd;
 use crate::settings;
@@ -48,11 +55,9 @@ pub const VERSION: &str = match option_env!("GLINT_VERSION") {
     None => env!("CARGO_PKG_VERSION"),
 };
 
-/// The hidden main window's class; `install` finds a running Glint by it.
-pub const MAIN_CLASS: PCWSTR = w!("GlintMainWindow");
-const CLASS: PCWSTR = MAIN_CLASS;
+/// The hidden main window's class; a second Glint finds the running one by it.
+const CLASS: PCWSTR = w!("GlintMainWindow");
 const WM_APP_SHOW: u32 = 0x8000 + 2;
-const WM_APP_VOLKEY: u32 = 0x8000 + 3;
 const WM_APP_AUDIO_CHANGED: u32 = 0x8000 + 4;
 
 const TIMER_RESCAN: usize = 10;
@@ -64,6 +69,11 @@ const REPEAT_MS: u32 = 110;
 
 const HK_DOWN: i32 = 1;
 const HK_UP: i32 = 2;
+/// Volume hotkeys: HK_VOLUME + key * 8 + modifiers. A hotkey only fires for the exact modifiers
+/// it names, and the volume keys should work with Ctrl, Alt or Shift held too.
+const HK_VOLUME: i32 = 100;
+const VOLUME_KEYS: [VIRTUAL_KEY; 3] = [VK_VOLUME_UP, VK_VOLUME_DOWN, VK_VOLUME_MUTE];
+const MODIFIER_COMBINATIONS: i32 = 8;
 
 const NIN_SELECT: u32 = 0x0400;
 const NIN_KEYSELECT: u32 = 0x0401;
@@ -89,7 +99,6 @@ const ID_ALWAYS_B: usize = 111;
 const ID_ALWAYS_V: usize = 112;
 const ID_WRITE_ONLY: usize = 113;
 const ID_DEBUG: usize = 114;
-const ID_INSTALL: usize = 115;
 const ID_BSTEP: usize = 200;
 const ID_VSTEP: usize = 300;
 const ID_HOTKEY: usize = 400;
@@ -98,15 +107,27 @@ const ID_LEVEL: usize = 1000;
 const LEVELS_PER_DISPLAY: usize = 40;
 const VOLUME_OFFSET: usize = 20;
 
+/// Who has the volume keys.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum VolumeKeys {
+    /// Glint doesn't want them: they do what they always do in Windows.
+    Windows,
+    /// Glint holds them as hotkeys.
+    Glint,
+    /// Another app already holds them. Tried again every few seconds.
+    Taken,
+}
+
 struct App {
     hwnd: HWND,
     settings: RefCell<Settings>,
     tx: Sender<Cmd>,
     snapshot: Snapshot,
     audio: Option<Audio>,
-    /// Decided outside the hook (on audio-device and display changes) so the hook itself
-    /// never makes a COM call.
+    /// Whether the volume keys should come to Glint (decided on audio-device, display and
+    /// settings changes), and who has them now.
     route_volume: Cell<bool>,
+    volume_keys: Cell<VolumeKeys>,
     endpoint_names: RefCell<Vec<String>>,
     osd: Option<Osd>,
     flyout: RefCell<Option<Flyout>>,
@@ -186,30 +207,16 @@ pub fn run() {
     let packaged = crate::package::is_packaged();
     // The Store package opens from Start with --show; its startup task passes nothing.
     let background = has("--background") || (packaged && !has("--show"));
-    // The Store installs, updates and removes a packaged app: Glint's own installer stays out.
-    if !packaged {
-        if has("--uninstall") {
-            install::uninstall(has("--quiet"));
-            return;
-        }
-        if let Some(pid) =
-            args.iter().position(|a| a == "--wait").and_then(|i| args.get(i + 1)).and_then(|p| p.parse().ok())
-        {
-            install::wait_for_pid(pid);
-        }
-        if has("--install") {
-            install::close_running();
-            match install::install() {
-                Ok(exe) if !install::is_installed_copy() => install::launch(&exe, &[]),
-                Ok(_) => {}
-                Err(e) => crate::glog!("install failed: {e}"),
-            }
-            return;
-        }
-        // Opened by hand from a download: offer to install (or update / open the installed copy).
-        if !background && !has("--portable") && !install::is_installed_copy() && install::offer() {
-            return;
-        }
+    // Run by the installer package when Glint is uninstalled.
+    if has("--remove-user-data") {
+        crate::user_data::remove();
+        return;
+    }
+    // Up to 1.9.1 the exe could install and remove itself. The .msi does that now, so a script
+    // that still asks for it gets an error instead of a Glint that quietly starts.
+    if has("--install") || has("--uninstall") {
+        glog!("--install and --uninstall are gone: use Glint's .msi installer");
+        std::process::exit(2);
     }
     // SAFETY: Win32 setup on the UI thread; every handle lives until process exit.
     unsafe {
@@ -257,6 +264,8 @@ pub fn run() {
             settings::save(&s);
         }
         settings::repair_launch_at_login();
+        // Lets Windows' Restart Manager reopen Glint after an installer had to close it.
+        let _ = RegisterApplicationRestart(w!("--background"), RESTART_NO_CRASH | RESTART_NO_HANG | RESTART_NO_REBOOT);
         crate::log::set_debug(s.debug_logging);
 
         let snapshot: Snapshot = Arc::new(Mutex::new(Vec::new()));
@@ -270,6 +279,7 @@ pub fn run() {
             snapshot,
             audio: Audio::new(),
             route_volume: Cell::new(false),
+            volume_keys: Cell::new(VolumeKeys::Windows),
             endpoint_names: RefCell::new(Vec::new()),
             osd: Osd::new(),
             flyout: RefCell::new(None),
@@ -286,16 +296,16 @@ pub fn run() {
         });
         with_app(|app| {
             app.apply_hotkeys();
-            let raw = hidkeys::register(app.hwnd);
-            glog!("hardware brightness keys (raw input): {}", if raw { "listening" } else { "unavailable" });
             app.refresh_route();
             if !app.settings.borrow().tray_hidden {
                 app.tray.borrow_mut().show(&app.tooltip());
                 if !settings::has_seen_welcome() {
-                    app.tray.borrow().notify(
-                        t("Glint is running"),
-                        t("Brightness keys (or Ctrl+Alt+Page Up / Page Down) and volume keys now control your monitor. Click the tray icon for sliders, right-click for settings."),
-                    );
+                    let text = if settings::launch_at_login() {
+                        t("Brightness keys (or Ctrl+Alt+Page Up / Page Down) and volume keys now control your monitor. Glint starts when you sign in; right-click the tray icon to change that.")
+                    } else {
+                        t("Brightness keys (or Ctrl+Alt+Page Up / Page Down) and volume keys now control your monitor. Click the tray icon for sliders, right-click for settings.")
+                    };
+                    app.tray.borrow().notify(t("Glint is running"), text);
                     settings::mark_welcome_seen();
                 }
             }
@@ -303,8 +313,7 @@ pub fn run() {
         // Fallback for audio routing in case device notifications are missed.
         SetTimer(Some(hwnd), TIMER_ROUTE, 5000, None);
 
-        let hook = SetWindowsHookExW(WH_KEYBOARD_LL, Some(hook_proc), Some(instance.into()), 0).ok();
-        glog!("started v{VERSION} background={background} hook={}", hook.is_some());
+        glog!("started v{VERSION} background={background}");
 
         let mut msg = MSG::default();
         while GetMessageW(&mut msg, None, 0, 0).as_bool() {
@@ -312,9 +321,6 @@ pub fn run() {
             DispatchMessageW(&msg);
         }
 
-        if let Some(h) = hook {
-            let _ = UnhookWindowsHookEx(h);
-        }
         with_app(|app| {
             app.tray.borrow_mut().hide();
             if let Some((enumerator, client)) = &app._audio_notifier {
@@ -326,35 +332,6 @@ pub fn run() {
         glog!("quit");
         CoUninitialize();
     }
-}
-
-unsafe extern "system" fn hook_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
-    if code >= 0 {
-        // SAFETY: for WH_KEYBOARD_LL, lparam points at a KBDLLHOOKSTRUCT.
-        let kb = unsafe { &*(lparam.0 as *const KBDLLHOOKSTRUCT) };
-        let vk = kb.vkCode;
-        let is_volume_key =
-            vk == VK_VOLUME_UP.0 as u32 || vk == VK_VOLUME_DOWN.0 as u32 || vk == VK_VOLUME_MUTE.0 as u32;
-        if is_volume_key {
-            let swallowed = with_app(|app| {
-                if !app.route_volume.get() {
-                    return false;
-                }
-                let m = wparam.0 as u32;
-                if m == WM_KEYDOWN || m == WM_SYSKEYDOWN {
-                    // SAFETY: posting to our own window; the work happens outside the hook.
-                    let _ = unsafe { PostMessageW(Some(app.hwnd), WM_APP_VOLKEY, WPARAM(vk as usize), LPARAM(0)) };
-                }
-                true
-            })
-            .unwrap_or(false);
-            if swallowed {
-                return LRESULT(1);
-            }
-        }
-    }
-    // SAFETY: pass everything else on.
-    unsafe { CallNextHookEx(None, code, wparam, lparam) }
 }
 
 unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
@@ -449,17 +426,21 @@ impl App {
                 self.set_tray_hidden(false);
                 Some(LRESULT(0))
             }
-            WM_APP_VOLKEY => {
-                self.volume_key(wparam.0 as u32);
-                Some(LRESULT(0))
-            }
             WM_APP_AUDIO_CHANGED => {
                 self.refresh_route();
                 Some(LRESULT(0))
             }
             WM_HOTKEY => {
-                let dir = if wparam.0 as i32 == HK_UP { Direction::Up } else { Direction::Down };
-                self.brightness(dir, false);
+                match wparam.0 as i32 {
+                    HK_UP => self.brightness(Direction::Up, false),
+                    HK_DOWN => self.brightness(Direction::Down, false),
+                    id => {
+                        let key = (id - HK_VOLUME) / MODIFIER_COMBINATIONS;
+                        if let Some(vk) = usize::try_from(key).ok().and_then(|k| VOLUME_KEYS.get(k)) {
+                            self.volume_key(*vk);
+                        }
+                    }
+                }
                 Some(LRESULT(0))
             }
             WM_INPUT => {
@@ -518,6 +499,12 @@ impl App {
                 self.refresh_route();
                 Some(LRESULT(0))
             }
+            WM_ENDSESSION if wparam.0 != 0 => {
+                // Signing out, or an installer about to replace Glint: quit now.
+                // SAFETY: destroying our own window ends the message loop.
+                let _ = unsafe { DestroyWindow(self.hwnd) };
+                Some(LRESULT(0))
+            }
             m if m == self.taskbar_created && m != 0 => {
                 // Explorer restarted: the tray icon is gone until re-added.
                 if !self.settings.borrow().tray_hidden {
@@ -574,7 +561,7 @@ impl App {
         unsafe { SetTimer(Some(self.hwnd), TIMER_RESCAN, 1500, None) };
     }
 
-    /// Whether Glint takes the volume keys (decided here, outside the keyboard hook). See
+    /// Decides whether Glint takes the volume keys, then takes them or gives them back. See
     /// `logic::route_volume_keys` for the rules, which mirror the Mac app.
     fn refresh_route(&self) {
         let (intercept, always, sync) = {
@@ -602,23 +589,80 @@ impl App {
         }
         self.route_volume.set(route);
         *self.endpoint_names.borrow_mut() = names;
+        let before = self.volume_keys.get();
+        let now = match (route, before) {
+            (true, VolumeKeys::Glint) => VolumeKeys::Glint,
+            (true, _) if self.take_volume_keys() => VolumeKeys::Glint,
+            (true, _) => VolumeKeys::Taken,
+            (false, VolumeKeys::Glint) => {
+                self.release_volume_keys();
+                VolumeKeys::Windows
+            }
+            (false, _) => VolumeKeys::Windows,
+        };
+        if now != before {
+            glog!("volume keys held by {now:?}");
+        }
+        self.volume_keys.set(now);
     }
 
-    fn volume_key(&self, vk: u32) {
+    /// Asks Windows for the volume keys as global hotkeys: all of them, or none.
+    fn take_volume_keys(&self) -> bool {
+        for (key, vk) in VOLUME_KEYS.iter().enumerate() {
+            for mods in 0..MODIFIER_COMBINATIONS {
+                let id = HK_VOLUME + key as i32 * MODIFIER_COMBINATIONS + mods;
+                // SAFETY: a hotkey on our own window. The modifier flags are the bits 1, 2 and 4.
+                let ok =
+                    unsafe { RegisterHotKey(Some(self.hwnd), id, HOT_KEY_MODIFIERS(mods as u32), vk.0 as u32).is_ok() };
+                // Another app may use a volume key together with modifiers: that one stays its.
+                if !ok && mods == 0 {
+                    self.release_volume_keys();
+                    return false;
+                }
+            }
+        }
+        true
+    }
+
+    fn release_volume_keys(&self) {
+        for id in HK_VOLUME..HK_VOLUME + VOLUME_KEYS.len() as i32 * MODIFIER_COMBINATIONS {
+            // SAFETY: our own hotkeys; one that isn't registered is simply not found.
+            let _ = unsafe { UnregisterHotKey(Some(self.hwnd), id) };
+        }
+    }
+
+    fn volume_key(&self, vk: VIRTUAL_KEY) {
+        gdebug!("volume key {:#04X}", vk.0);
         let endpoint = self.endpoint_names.borrow().clone();
         let (step, sync) = {
             let s = self.settings.borrow();
             (s.volume_step, s.sync)
         };
-        if vk == VK_VOLUME_MUTE.0 as u32 {
+        if vk == VK_VOLUME_MUTE {
             self.send(Cmd::ToggleMute { endpoint, sync });
         } else {
-            let dir = if vk == VK_VOLUME_UP.0 as u32 { Direction::Up } else { Direction::Down };
+            let dir = if vk == VK_VOLUME_UP { Direction::Up } else { Direction::Down };
             self.send(Cmd::Volume { endpoint, dir, step, sync });
         }
     }
 
+    /// The brightness shortcut and the keyboards' own brightness keys, both only while
+    /// "Intercept brightness keys" is on.
     fn apply_hotkeys(&self) {
+        let listen = self.settings.borrow().intercept_brightness;
+        let ok = hidkeys::listen(self.hwnd, listen);
+        glog!(
+            "hardware brightness keys (raw input): {}",
+            match (listen, ok) {
+                (true, true) => "listening",
+                (true, false) => "unavailable",
+                (false, _) => "off",
+            }
+        );
+        if !listen {
+            self.hid_held.set(None);
+            self.hid_last.borrow_mut().clear();
+        }
         // SAFETY: (un)registering hotkeys on our own window.
         unsafe {
             let _ = UnregisterHotKey(Some(self.hwnd), HK_DOWN);
@@ -784,7 +828,11 @@ impl App {
                     );
                 }
                 separator(kb);
-                append(kb, checked(s.route_volume), ID_ROUTE, t("Intercept volume keys"));
+                let mut label = t("Intercept volume keys").to_string();
+                if self.volume_keys.get() == VolumeKeys::Taken {
+                    label = format!("{label} {}", t("(in use by another app)"));
+                }
+                append(kb, checked(s.route_volume), ID_ROUTE, &label);
                 append(
                     kb,
                     greyed(s.route_volume) | checked(s.always_volume),
@@ -815,9 +863,6 @@ impl App {
             }
             append(menu, checked(s.show_osd), ID_OSD, t("Show on-screen indicator"));
             append(menu, checked(login), ID_LOGIN, t("Launch at login"));
-            if !packaged && !install::is_installed_copy() {
-                append(menu, MF_STRING, ID_INSTALL, t("Install Glint…"));
-            }
             append(menu, MF_STRING, ID_HIDE, t("Hide tray icon…"));
             append(menu, MF_STRING, ID_RESCAN, t("Rescan displays"));
             separator(menu);
@@ -907,13 +952,6 @@ impl App {
             }
             ID_WEBSITE => open(WEBSITE),
             ID_SUPPORT => open(SUPPORT),
-            ID_INSTALL => {
-                if install::install_from_tray() {
-                    // The installed copy starts once this one has quit.
-                    // SAFETY: destroying our own window ends the message loop.
-                    let _ = unsafe { DestroyWindow(self.hwnd) };
-                }
-            }
             ID_LOG => {
                 if let Some(d) = crate::log::dir() {
                     let _ = std::fs::create_dir_all(&d);

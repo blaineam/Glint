@@ -1,6 +1,9 @@
 //! Hardware brightness keys through Raw Input. Windows has no virtual-key code for
 //! brightness: keyboards send HID Consumer Control usages 0x6F/0x70, which only reach an
 //! app that registers for raw consumer-control input. Standard users can do this; no admin.
+//!
+//! The registration names one device type only, HID page 0x0C usage 0x01 (media keys). The
+//! keyboard itself is page 0x01, which Glint never asks for, so typing can't reach it here.
 
 use std::collections::hash_map::Entry;
 use std::collections::HashMap;
@@ -9,20 +12,22 @@ use windows::Win32::Devices::HumanInterfaceDevice::{HidP_GetUsages, HidP_Input, 
 use windows::Win32::Foundation::{HANDLE, HWND, LPARAM};
 use windows::Win32::UI::Input::{
     GetRawInputData, GetRawInputDeviceInfoW, RegisterRawInputDevices, HRAWINPUT, RAWINPUT, RAWINPUTDEVICE,
-    RAWINPUTHEADER, RIDEV_INPUTSINK, RIDI_PREPARSEDDATA, RID_INPUT, RIM_TYPEHID,
+    RAWINPUTHEADER, RIDEV_INPUTSINK, RIDEV_REMOVE, RIDI_PREPARSEDDATA, RID_INPUT, RIM_TYPEHID,
 };
 
 const HID_USAGE_PAGE_CONSUMER: u16 = 0x0C;
 const HID_USAGE_CONSUMER_CONTROL: u16 = 0x01;
 const HIDP_STATUS_SUCCESS: i32 = 0x0011_0000;
 
-/// Asks Windows to send consumer-control reports to `hwnd` even while Glint isn't focused.
-pub fn register(hwnd: HWND) -> bool {
+/// Asks Windows to send consumer-control reports to `hwnd` even while Glint isn't focused, or to
+/// stop sending them. Returns whether Windows agreed.
+pub fn listen(hwnd: HWND, on: bool) -> bool {
     let device = RAWINPUTDEVICE {
         usUsagePage: HID_USAGE_PAGE_CONSUMER,
         usUsage: HID_USAGE_CONSUMER_CONTROL,
-        dwFlags: RIDEV_INPUTSINK,
-        hwndTarget: hwnd,
+        dwFlags: if on { RIDEV_INPUTSINK } else { RIDEV_REMOVE },
+        // Windows wants no window when removing.
+        hwndTarget: if on { hwnd } else { HWND::default() },
     };
     // SAFETY: one fully initialised RAWINPUTDEVICE.
     unsafe { RegisterRawInputDevices(&[device], std::mem::size_of::<RAWINPUTDEVICE>() as u32) }.is_ok()

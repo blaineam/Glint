@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Glint's Windows Installer package. Windows itself copies the files, writes the registry entries
+  below and removes both again; the package holds one file (Glint.exe), no scripts and no DLLs.
+
+  By default it installs for the signed-in user, without administrator rights, to
+  %LOCALAPPDATA%\Programs\Glint: the same place Glint 1.8 and 1.9 installed themselves to, so it
+  takes over from them. "msiexec /i Glint-windows-x64.msi ALLUSERS=1", run by an administrator,
+  installs to Program Files for everyone instead, where users can't change the file.
+
+  There are no pages to click through: Windows shows its own progress window in its own language.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package
+    Name="Glint"
+    Manufacturer="Blaine Miller"
+    Version="$(Version)"
+    UpgradeCode="B1295852-B22D-43CD-B93D-9A9257F6094D"
+    Scope="perUserOrMachine"
+    InstallerVersion="500">
+
+    <SummaryInformation Description="Glint: DDC display control" Manufacturer="Blaine Miller" />
+    <MediaTemplate EmbedCab="yes" />
+
+    <!-- The same version again replaces the old one too: X.Y.Z follows X.Y.Z-rc.N, and Windows
+         Installer only knows X.Y.Z. -->
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of Glint is already installed." />
+    <!-- Always write Glint.exe, whatever version is there: the old one is removed first. -->
+    <Property Id="REINSTALLMODE" Value="amus" />
+
+    <!-- Settings › Apps -->
+    <Icon Id="Glint.ico" SourceFile="..\res\glint.ico" />
+    <Property Id="ARPPRODUCTICON" Value="Glint.ico" />
+    <Property Id="ARPURLINFOABOUT" Value="https://glint.wemiller.com" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+
+    <!-- "GLINT_STARTATLOGIN=0" on the command line installs without the launch-at-login entry. -->
+    <Property Id="GLINT_STARTATLOGIN" Value="1" Secure="yes" />
+
+    <!-- What is there now: the launch-at-login entry, and a Glint 1.8 or 1.9 that installed itself. -->
+    <Property Id="GLINT_LOGIN_ENTRY" Secure="yes">
+      <RegistrySearch Id="LoginEntry" Root="HKCU" Key="Software\Microsoft\Windows\CurrentVersion\Run" Name="Glint" Type="raw" />
+    </Property>
+    <Property Id="GLINT_SELF_INSTALLED" Secure="yes">
+      <RegistrySearch Id="SelfInstalled" Root="HKCU" Key="Software\Microsoft\Windows\CurrentVersion\Uninstall\Glint" Name="DisplayVersion" Type="raw" />
+    </Property>
+
+    <!-- %LOCALAPPDATA%\Programs for one user, Program Files for everyone. -->
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="Glint">
+        <Component Id="Glint">
+          <File Id="GlintExe" Name="Glint.exe" Source="$(Exe)" KeyPath="yes">
+            <Shortcut
+              Id="StartMenu"
+              Name="Glint"
+              Description="DDC display control from your keyboard"
+              Directory="ProgramMenuFolder"
+              WorkingDirectory="INSTALLFOLDER" />
+          </File>
+        </Component>
+
+        <!-- Launch at login, as the tray menu's own setting writes it. An update keeps the choice
+             made there. Installed for everyone, each person turns it on in the tray menu. -->
+        <Component
+          Id="LaunchAtLogin"
+          Condition="GLINT_STARTATLOGIN = &quot;1&quot; AND ALLUSERS &lt;&gt; 1 AND (GLINT_LOGIN_ENTRY OR NOT (WIX_UPGRADE_DETECTED OR GLINT_SELF_INSTALLED))">
+          <RegistryValue
+            Root="HKCU"
+            Key="Software\Microsoft\Windows\CurrentVersion\Run"
+            Name="Glint"
+            Type="string"
+            Value="&quot;[INSTALLFOLDER]Glint.exe&quot; --background"
+            KeyPath="yes" />
+        </Component>
+
+        <!-- Takes over from a Glint that installed itself: one entry in Settings › Apps, not two. -->
+        <Component Id="TakeOver" Condition="ALLUSERS &lt;&gt; 1">
+          <RegistryValue Root="HKCU" Key="Software\wemiller\Glint" Name="Installer" Type="string" Value="msi" KeyPath="yes" />
+          <RemoveRegistryKey Root="HKCU" Key="Software\Microsoft\Windows\CurrentVersion\Uninstall\Glint" Action="removeOnInstall" />
+        </Component>
+      </Directory>
+    </StandardDirectory>
+
+    <Feature Id="Main" Title="Glint">
+      <ComponentRef Id="Glint" />
+      <ComponentRef Id="LaunchAtLogin" />
+      <ComponentRef Id="TakeOver" />
+    </Feature>
+
+    <!-- Opens Glint after a first install by hand (not after a silent one). After an update Windows
+         reopens it by itself. -->
+    <CustomAction Id="OpenGlint" FileRef="GlintExe" ExeCommand="" Return="asyncNoWait" />
+    <!-- Uninstalling also removes this user's Glint settings and log. Updating doesn't. -->
+    <CustomAction Id="RemoveUserData" FileRef="GlintExe" ExeCommand="--remove-user-data" Execute="deferred" Impersonate="yes" Return="ignore" />
+    <InstallExecuteSequence>
+      <Custom Action="RemoveUserData" Before="RemoveFiles" Condition="REMOVE = &quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+      <Custom Action="OpenGlint" After="InstallFinalize" Condition="NOT Installed AND NOT WIX_UPGRADE_DETECTED AND UILevel &gt; 2 AND ALLUSERS &lt;&gt; 1" />
+    </InstallExecuteSequence>
+  </Package>
+</Wix>

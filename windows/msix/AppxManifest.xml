@@ -57,7 +57,7 @@
   </Applications>
 
   <Capabilities>
-    <!-- A desktop (Win32) app: talks to monitors over DDC/CI and hooks media keys as the signed-in user. -->
+    <!-- A desktop (Win32) app: talks to monitors over DDC/CI and takes the media keys as the signed-in user. -->
     <rescap:Capability Name="runFullTrust" />
   </Capabilities>
 </Package>
