@@ -16,7 +16,7 @@
   "experimentally-glint-for-linux.1a99c6": "실험적으로 지원합니다. Linux용 Glint는 Rocky Linux·RHEL 8 이상, Ubuntu, Raspberry Pi OS, SteamOS를 대상으로 하며 .deb, .rpm, tarball을 <a href=\"https://github.com/blaineam/Glint/releases/latest\">릴리스 페이지</a>에서 받을 수 있습니다. 아직 실제 모니터에서 테스트하지 않았으니 주의해서 사용하시고, 작동하지 않는 부분은 알려 주세요. 한 번만 sudo glint setup(패키지가 자동 실행)을 하면 사용자가 모니터와 키에 접근할 수 있습니다.",
   "faq.03688b": "FAQ",
   "frequently-asked-questions.d790b4": "자주 묻는 질문",
-  "glint-free-open-source.2f98fa": "✨ Glint — 무료, 오픈 소스, <a href=\"https://github.com/blaineam/Glint/blob/main/LICENSE\">MIT 라이선스</a> <br> 제작: <a href=\"https://github.com/blaineam\">Blaine Miller</a>",
+  "glint-free-open-source.2f98fa": "✨ Glint — 무료, 오픈 소스, <a href=\"https://github.com/blaineam/Glint/blob/main/LICENSE\">GNU AGPL 라이선스</a> <br> 제작: <a href=\"https://github.com/blaineam\">Blaine Miller</a>",
   "glint-is-open-source.a73bdf": "Glint는 오픈 소스이며(모든 코드를 직접 확인해 보세요!) Apple의 공증을 받았습니다(멀웨어 검사 완료). 어떤 종류의 텔레메트리나 추적도 없습니다 — 분석 도구도, 크래시 리포터도, 외부로 나가는 네트워크 통신도 없습니다. Glint가 작동하는 데 서버 인프라는 전혀 사용되지 않으며 필요하지도 않습니다. 모든 처리는 오직 여러분의 Mac에서만 이루어집니다. 또한 안심하고 사용할 수 있도록 세심한 보안 감사를 거쳤습니다. DDC는 IOKit I2C 접근이 필요한데, App Store 샌드박스는 이를 차단합니다. BetterDisplay, MonitorControl, Lunar가 App Store 밖에서 배포되는 것도 바로 같은 이유입니다.",
   "glint.ba6f87": "✨ Glint",
   "how-do-i-get.d02e79": "메뉴 막대 아이콘을 숨긴 뒤 설정을 다시 열려면 어떻게 하나요?",

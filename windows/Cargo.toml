@@ -3,7 +3,7 @@ name = "glint"
 version = "1.10.0"
 edition = "2021"
 description = "DDC display control from your keyboard: brightness and monitor speakers for external displays on Windows."
-license = "MIT"
+license = "AGPL-3.0-or-later"
 repository = "https://github.com/blaineam/Glint"
 publish = false
 

@@ -16,7 +16,7 @@
   "experimentally-glint-for-linux.1a99c6": "Experimentally. Glint for Linux targets Rocky Linux and RHEL 8+, Ubuntu, Raspberry Pi OS and SteamOS, with .deb, .rpm and tarball downloads on <a href=\"https://github.com/blaineam/Glint/releases/latest\">the releases page</a>. It hasn't been tested on real monitors yet, so use it with caution and report anything that doesn't work. A one-time sudo glint setup (run by the packages) lets your user reach the monitor and the keys.",
   "faq.03688b": "FAQ",
   "frequently-asked-questions.d790b4": "Frequently Asked Questions",
-  "glint-free-open-source.2f98fa": "✨ Glint — free, open source, <a href=\"https://github.com/blaineam/Glint/blob/main/LICENSE\">MIT License</a> <br> Built by <a href=\"https://github.com/blaineam\">Blaine Miller</a>",
+  "glint-free-open-source.2f98fa": "✨ Glint — free, open source, <a href=\"https://github.com/blaineam/Glint/blob/main/LICENSE\">GNU AGPL License</a> <br> Built by <a href=\"https://github.com/blaineam\">Blaine Miller</a>",
   "glint-is-open-source.a73bdf": "Glint is open source (read every line!) and notarized by Apple (malware-scanned). There is no telemetry or tracking of any kind — no analytics, no crash reporters, no network calls home. No server infrastructure is used or needed for Glint to work; everything runs entirely on your Mac. The app has been security audited to ensure the utmost care in being a safe app for use. DDC requires IOKit I2C access, which the App Store sandbox blocks. This is the same reason BetterDisplay, MonitorControl, and Lunar distribute outside the Store.",
   "glint.ba6f87": "✨ Glint",
   "how-do-i-get.d02e79": "How do I get settings back after hiding the menu bar icon?",

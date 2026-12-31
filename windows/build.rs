@@ -27,7 +27,7 @@ fn embed() {
     res.set("ProductName", "Glint");
     res.set("FileDescription", "Glint: DDC display control");
     res.set("CompanyName", "Blaine Miller");
-    res.set("LegalCopyright", "MIT License");
+    res.set("LegalCopyright", "GNU AGPL v3 or later");
     res.set("ProductVersion", &version);
     res.set("FileVersion", &version);
     res.set("OriginalFilename", "Glint.exe");

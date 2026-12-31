@@ -46,7 +46,7 @@ targets:
         CFBundleShortVersionString: "1.10.0"
         CFBundleVersion: "25"
         LSUIElement: true
-        NSHumanReadableCopyright: "Copyright © 2026 Blaine Miller. MIT License."
+        NSHumanReadableCopyright: "Copyright © 2026 Blaine Miller. GNU AGPL v3 or later."
         LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
     entitlements:
       path: Glint/Resources/Glint.entitlements

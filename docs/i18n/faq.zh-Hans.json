@@ -16,7 +16,7 @@
   "experimentally-glint-for-linux.1a99c6": "实验性支持。Linux 版 Glint 面向 Rocky Linux 和 RHEL 8+、Ubuntu、Raspberry Pi OS 以及 SteamOS,可在<a href=\"https://github.com/blaineam/Glint/releases/latest\">发布页面</a>下载 .deb、.rpm 和 tarball。它尚未在真实显示器上测试过,请谨慎使用,遇到问题请反馈。只需运行一次 sudo glint setup(安装包会自动执行),即可让你的用户访问显示器和按键。",
   "faq.03688b": "常见问题",
   "frequently-asked-questions.d790b4": "常见问题解答",
-  "glint-free-open-source.2f98fa": "✨ Glint —— 免费、开源，采用 <a href=\"https://github.com/blaineam/Glint/blob/main/LICENSE\">MIT 许可证</a> <br> 由 <a href=\"https://github.com/blaineam\">Blaine Miller</a> 开发",
+  "glint-free-open-source.2f98fa": "✨ Glint —— 免费、开源，采用 <a href=\"https://github.com/blaineam/Glint/blob/main/LICENSE\">GNU AGPL 许可证</a> <br> 由 <a href=\"https://github.com/blaineam\">Blaine Miller</a> 开发",
   "glint-is-open-source.a73bdf": "Glint 完全开源（每一行代码都可查阅），并已通过 Apple 公证（经过恶意软件扫描）。没有任何形式的遥测或追踪 —— 没有分析统计，没有崩溃上报，不会向任何服务器回传数据。Glint 的运行不使用也不需要任何服务器基础设施，一切都在你的 Mac 本地完成。应用还经过安全审计，力求成为一款可放心使用的安全工具。DDC 需要 IOKit 的 I2C 访问权限，而 App Store 的沙盒机制会将其屏蔽。BetterDisplay、MonitorControl 和 Lunar 选择在 App Store 之外分发，也是出于同样的原因。",
   "glint.ba6f87": "✨ Glint",
   "how-do-i-get.d02e79": "隐藏菜单栏图标后，怎么重新打开设置？",

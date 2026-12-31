@@ -64,6 +64,8 @@ The Mac app is notarized by Apple, and the Microsoft Store version is signed by 
 
 ## License
 
-Glint is free software under the [MIT License](LICENSE). Take it apart, change it, share it, put a piece of it in your own project. Just keep the copyright notice with it.
+Glint is free software under the [GNU AGPL, version 3 or later](LICENSE). Read it, change it and share it, as long as you pass the same freedoms on.
+
+The name, icon and artwork stay with Glint, and [TRADEMARKS.md](TRADEMARKS.md) explains what that means for a fork. Versions shared before December 31, 2026 were MIT licensed and stay that way, and [that license](LICENSES/MIT.txt) is kept here.
 
 <p align="center"><sub>Made by <a href="https://wemiller.com">Blaine Miller</a>, along with <a href="https://wemiller.com/apps/">a whole family of apps</a>.</sub></p>

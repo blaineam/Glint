@@ -2,7 +2,7 @@
 
 For people who decide whether Glint may run on a computer: what it touches, what it doesn't, and how to check both. It covers Windows first, then Linux and Mac. Found a problem? See [SECURITY.md](SECURITY.md).
 
-Glint lets a keyboard's brightness and volume keys control an external monitor over DDC/CI, the control channel in the monitor's own cable. It is open source under the [MIT License](LICENSE) and free, with no accounts and no paid edition.
+Glint lets a keyboard's brightness and volume keys control an external monitor over DDC/CI, the control channel in the monitor's own cable. It is open source under the [GNU AGPL, version 3 or later](LICENSE) and free, with no accounts and no paid edition.
 
 ## In short
 

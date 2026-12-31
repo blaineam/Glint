@@ -42,7 +42,7 @@ Toggle **"Hide menu bar icon"** in Settings. Glint vanishes from the menu bar an
 | 👻 **Invisible mode** | Hide from menu bar AND dock — completely invisible, always listening |
 | 🚀 **Launch at login** | Starts silently, ready before you are |
 | 🪶 **Tiny footprint** | < 1 MB, zero dependencies, negligible CPU/memory |
-| 🆓 **Free & open source** | MIT License. No telemetry. No accounts. No nonsense. |
+| 🆓 **Free & open source** | GNU AGPL. No telemetry. No accounts. No nonsense. |
 
 ## Install
 

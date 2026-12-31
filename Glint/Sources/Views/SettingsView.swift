@@ -101,7 +101,7 @@ struct SettingsView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 HStack {
-                    Text("Open source — MIT License")
+                    Text("Open source — GNU AGPL License")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     Spacer()

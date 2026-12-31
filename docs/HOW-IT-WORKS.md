@@ -53,7 +53,7 @@ Glint/
 │   └── notarize.sh                     # Standalone notarization script
 ├── docs/                               # GitHub Pages site
 ├── project.yml                         # XcodeGen project spec
-├── LICENSE                             # MIT
+├── LICENSE                             # AGPL-3.0-or-later
 └── README.md
 ```
 

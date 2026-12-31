@@ -1778,54 +1778,54 @@
         }
       }
     },
-    "Open source — MIT License": {
+    "Open source — GNU AGPL License": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open Source — MIT-Lizenz"
+            "value": "Open Source — GNU-AGPL-Lizenz"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Código abierto — Licencia MIT"
+            "value": "Código abierto — Licencia GNU AGPL"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open source — licence MIT"
+            "value": "Open source — licence GNU AGPL"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open source — Licenza MIT"
+            "value": "Open source — Licenza GNU AGPL"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "オープンソース — MIT ライセンス"
+            "value": "オープンソース — GNU AGPL ライセンス"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "오픈 소스 — MIT 라이선스"
+            "value": "오픈 소스 — GNU AGPL 라이선스"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Código aberto — Licença MIT"
+            "value": "Código aberto — Licença GNU AGPL"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "开源 — MIT 许可证"
+            "value": "开源 — GNU AGPL 许可证"
           }
         }
       }

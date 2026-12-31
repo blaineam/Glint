@@ -3,7 +3,7 @@ name = "glint"
 version = "1.10.0"
 edition = "2021"
 description = "DDC display control from your keyboard: brightness and monitor speakers for external displays on Linux."
-license = "MIT"
+license = "AGPL-3.0-or-later"
 repository = "https://github.com/blaineam/Glint"
 publish = false
 
@@ -21,7 +21,7 @@ zbus = { version = "5", default-features = false, features = ["blocking-api", "a
 
 [package.metadata.deb]
 maintainer = "Blaine Miller (https://github.com/blaineam/Glint)"
-copyright = "Blaine Miller, MIT License"
+copyright = "Blaine Miller, AGPL-3.0-or-later"
 license-file = ["../LICENSE", "0"]
 section = "utils"
 priority = "optional"

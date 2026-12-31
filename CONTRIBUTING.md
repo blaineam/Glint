@@ -35,7 +35,9 @@ Match the code around yours. The Mac app is plain Swift and IOKit with no extra 
 
 ## License of your contribution
 
-Contributions are accepted under the project's [MIT License](LICENSE). By opening a pull request you confirm that you wrote the change, or have the right to submit it, and that it may be distributed under that license.
+Contributions are accepted under the project's [GNU AGPL, version 3 or later](LICENSE). By opening a pull request you confirm that you wrote the change, or have the right to submit it, and that it may be distributed under that license.
+
+The name, icon and artwork are not licensed: see [TRADEMARKS.md](TRADEMARKS.md).
 
 ## Reporting a bug
 
