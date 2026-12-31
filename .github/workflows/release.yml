@@ -28,7 +28,7 @@ jobs:
       testers: ${{ steps.c.outputs.testers }}
     steps:
       - id: c
-        uses: blaineam/ark/release@3544e916508da947d5d74025fa80f7341bc4aabf # release-tags
+        uses: blaineam/ark/release@cb2c02467cbaa81522fa9689d54d8cbef1cb8a65 # release-tags
 
   build:
     name: Build, Sign & Notarize
@@ -37,7 +37,7 @@ jobs:
     runs-on: macos-26
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: blaineam/ark/release/stamp@3544e916508da947d5d74025fa80f7341bc4aabf # release-tags
+      - uses: blaineam/ark/release/stamp@cb2c02467cbaa81522fa9689d54d8cbef1cb8a65 # release-tags
 
 
       - name: Install xcodegen
@@ -165,7 +165,7 @@ jobs:
         id: version
         run: echo "version=${GITHUB_REF_NAME}" >> $GITHUB_OUTPUT
 
-      - uses: blaineam/ark/release/notes@3544e916508da947d5d74025fa80f7341bc4aabf # release-tags
+      - uses: blaineam/ark/release/notes@cb2c02467cbaa81522fa9689d54d8cbef1cb8a65 # release-tags
         with:
           version: ${{ needs.channel.outputs.core }}
           testers: ${{ needs.channel.outputs.testers }}
@@ -201,7 +201,7 @@ jobs:
       SIGNPATH_ORGANIZATION_ID: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: blaineam/ark/release/stamp@3544e916508da947d5d74025fa80f7341bc4aabf # release-tags
+      - uses: blaineam/ark/release/stamp@cb2c02467cbaa81522fa9689d54d8cbef1cb8a65 # release-tags
         with:
           persist-credentials: false
 
@@ -292,7 +292,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: blaineam/ark/release/stamp@3544e916508da947d5d74025fa80f7341bc4aabf # release-tags
+      - uses: blaineam/ark/release/stamp@cb2c02467cbaa81522fa9689d54d8cbef1cb8a65 # release-tags
 
       - name: Rust toolchain
         run: |
@@ -342,7 +342,7 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: blaineam/ark/release/next@3544e916508da947d5d74025fa80f7341bc4aabf # release-tags
+      - uses: blaineam/ark/release/next@cb2c02467cbaa81522fa9689d54d8cbef1cb8a65 # release-tags
         with:
           version: ${{ needs.channel.outputs.core }}
           production: ${{ needs.channel.outputs.production }}
