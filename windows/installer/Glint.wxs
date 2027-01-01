@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Glint's Windows Installer package. Windows itself copies the files, writes the registry entries
-  below and removes both again; the package holds one file (Glint.exe), no scripts and no DLLs.
+  below and removes both again; the package holds Glint.exe and its third-party notices, no scripts
+  and no DLLs.
 
   By default it installs for the signed-in user, without administrator rights, to
   %LOCALAPPDATA%\Programs\Glint: the same place Glint 1.8 and 1.9 installed themselves to, so it
@@ -57,6 +58,7 @@
               Directory="ProgramMenuFolder"
               WorkingDirectory="INSTALLFOLDER" />
           </File>
+          <File Id="Notices" Name="THIRD-PARTY-NOTICES.txt" Source="..\..\THIRD-PARTY-NOTICES.txt" />
           <!-- Also when Glint 1.8 or 1.9 had made it. Windows only removes an empty folder. -->
           <RemoveFolder Id="RemoveInstallFolder" On="uninstall" />
         </Component>

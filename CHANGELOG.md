@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Changed
+- The Windows and Linux downloads now carry the licence notices of the third-party software inside them, and their D-Bus library is updated.
+
 ## v1.10.0
 
 This release is about Glint for Windows behaving like the ordinary, inspectable app it is, with fewer antivirus false alarms. The Mac and Linux apps work as before.

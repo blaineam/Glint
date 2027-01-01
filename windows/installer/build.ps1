@@ -5,6 +5,7 @@
 #   Glint-windows-<arch>.msi       installer
 #   Glint-windows-symbols.zip      Glint.pdb for each, for debuggers and reviewers
 #   Glint-windows-sbom.cdx.json    every library in Glint.exe (CycloneDX)
+#   Glint-windows-THIRD-PARTY-NOTICES.txt  their licences (the .msi installs them too)
 param(
     [Parameter(Mandatory)][string]$Version,
     [Parameter(Mandatory)][string]$OutDir
@@ -35,6 +36,8 @@ try {
         dotnet wix build "$PSScriptRoot/Glint.wxs" -arch $arch -d "Version=$number" -d "Exe=$exe" -bindpath $PSScriptRoot -pdbtype none -out $msi
         if ($LASTEXITCODE) { throw "wix build failed for $arch" }
     }
+    # Beside the portable .exe among the release files.
+    Copy-Item "$root/../THIRD-PARTY-NOTICES.txt" (Join-Path $OutDir 'Glint-windows-THIRD-PARTY-NOTICES.txt')
     Compress-Archive -Force "$symbols/*" (Join-Path $OutDir 'Glint-windows-symbols.zip')
     Remove-Item -Recurse -Force $symbols
 

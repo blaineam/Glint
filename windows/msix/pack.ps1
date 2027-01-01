@@ -34,6 +34,7 @@ $layout = Join-Path $OutDir "layout-$Arch"
 if (Test-Path $layout) { Remove-Item -Recurse -Force $layout }
 New-Item -ItemType Directory -Force $layout | Out-Null
 Copy-Item (Join-Path $BinDir 'Glint.exe') $layout
+Copy-Item "$here/../../LICENSE", "$here/../../THIRD-PARTY-NOTICES.txt" $layout
 Copy-Item -Recurse "$here/Assets" $layout
 
 $manifest = Get-Content -Raw -Encoding utf8 "$here/AppxManifest.xml"

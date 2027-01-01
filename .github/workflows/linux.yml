@@ -9,11 +9,17 @@ on:
     paths:
       - 'linux/**'
       - 'core/**'
+      - 'windows/Cargo.*'
+      - 'Scripts/third*'
+      - 'THIRD-PARTY-NOTICES.txt'
       - '.github/workflows/linux.yml'
   pull_request:
     paths:
       - 'linux/**'
       - 'core/**'
+      - 'windows/Cargo.*'
+      - 'Scripts/third*'
+      - 'THIRD-PARTY-NOTICES.txt'
       - '.github/workflows/linux.yml'
   workflow_dispatch: {}
 
@@ -21,6 +27,16 @@ permissions:
   contents: read
 
 jobs:
+  # The notices shipped inside the packages must match what is linked into them.
+  notices:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Third-party notices are current
+        run: python3 -I Scripts/third_party_notices.py --check
+
   build:
     runs-on: ubuntu-latest
     env:
@@ -94,8 +110,9 @@ jobs:
       - name: Install the .deb and .rpm
         run: |
           set -e
-          docker run --rm -v "$PWD/dist:/d:ro" ubuntu:24.04 sh -c 'apt-get -qq update >/dev/null && apt-get -qq install -y /d/glint_*_amd64.deb >/dev/null && glint --version && test -f /usr/lib/udev/rules.d/60-glint.rules && test -f /usr/lib/systemd/user/glint.service'
-          docker run --rm -v "$PWD/dist:/d:ro" rockylinux:8 sh -c 'rpm -i /d/glint-*.x86_64.rpm && glint --version && test -f /usr/lib/udev/rules.d/60-glint.rules'
+          docker run --rm -v "$PWD/dist:/d:ro" ubuntu:24.04 sh -c 'apt-get -qq update >/dev/null && apt-get -qq install -y /d/glint_*_amd64.deb >/dev/null && glint --version && test -f /usr/lib/udev/rules.d/60-glint.rules && test -f /usr/lib/systemd/user/glint.service && test -f /usr/share/licenses/glint/THIRD-PARTY-NOTICES.txt'
+          docker run --rm -v "$PWD/dist:/d:ro" rockylinux:8 sh -c 'rpm -i /d/glint-*.x86_64.rpm && glint --version && test -f /usr/lib/udev/rules.d/60-glint.rules && test -f /usr/share/licenses/glint/THIRD-PARTY-NOTICES.txt'
+          tar -tzf dist/glint-linux-x86_64.tar.gz | grep -q 'THIRD-PARTY-NOTICES.txt'
 
       # The release's signing step, tried on a copy with a key made here and thrown away.
       - name: Signing works with a key and is skipped without one

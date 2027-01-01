@@ -173,6 +173,7 @@ Write-Host "== For everyone, by an administrator"
 Msi "/i `"$msi`" ALLUSERS=1 /qn"
 $everyone = "$env:ProgramFiles\Glint\Glint.exe"
 Check 'in Program Files, nothing in this profile' ((Test-Path $everyone) -and @(Entries).Count -eq 1 -and -not (Test-Path $installed) -and -not (LoginEntry))
+Check 'the third-party notices are beside it' (Test-Path "$env:ProgramFiles\Glint\THIRD-PARTY-NOTICES.txt")
 Msi "/x $((Entries).PSChildName) /qn"
 Check 'gone again' (-not (Test-Path (Split-Path $everyone)) -and -not (Entries))
 

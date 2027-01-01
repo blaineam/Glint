@@ -1,0 +1,16 @@
+{
+  "title": "Glint",
+  "outputs": [
+    {
+      "path": "THIRD-PARTY-NOTICES.txt",
+      "cargo": [
+        {
+          "manifest": "linux/Cargo.toml"
+        },
+        {
+          "manifest": "windows/Cargo.toml"
+        }
+      ]
+    }
+  ]
+}

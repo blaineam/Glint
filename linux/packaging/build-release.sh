@@ -18,7 +18,7 @@ for t in x86_64-unknown-linux-musl aarch64-unknown-linux-musl armv7-unknown-linu
     arch=${t%%-*}
     stage=$(mktemp -d)/glint-linux-$arch
     mkdir -p "$stage"
-    cp "target/$t/release/glint" packaging/install.sh packaging/glint.service packaging/glint.desktop res/glint.png ../LICENSE "$stage/"
+    cp "target/$t/release/glint" packaging/install.sh packaging/glint.service packaging/glint.desktop res/glint.png ../LICENSE ../THIRD-PARTY-NOTICES.txt "$stage/"
     tar -C "$(dirname "$stage")" -czf "$out/glint-linux-$arch.tar.gz" "glint-linux-$arch"
 done
 # Every library in the binary (CycloneDX), for people who review what they install.

@@ -36,6 +36,7 @@ i2c-dev and uinput modules."""
 maintainer-scripts = "packaging/debian/"
 assets = [
     ["target/release/glint", "usr/bin/", "755"],
+    ["../THIRD-PARTY-NOTICES.txt", "usr/share/licenses/glint/", "644"],
     ["packaging/60-glint.rules", "usr/lib/udev/rules.d/", "644"],
     ["packaging/glint-modules.conf", "usr/lib/modules-load.d/glint.conf", "644"],
     ["packaging/glint.system-path.service", "usr/lib/systemd/user/glint.service", "644"],
@@ -54,6 +55,7 @@ udevadm trigger --action=change --subsystem-match=i2c-dev --subsystem-match=misc
 """
 assets = [
     { source = "target/release/glint", dest = "/usr/bin/glint", mode = "755" },
+    { source = "../THIRD-PARTY-NOTICES.txt", dest = "/usr/share/licenses/glint/THIRD-PARTY-NOTICES.txt", mode = "644" },
     { source = "packaging/60-glint.rules", dest = "/usr/lib/udev/rules.d/60-glint.rules", mode = "644" },
     { source = "packaging/glint-modules.conf", dest = "/usr/lib/modules-load.d/glint.conf", mode = "644" },
     { source = "packaging/glint.system-path.service", dest = "/usr/lib/systemd/user/glint.service", mode = "644" },
